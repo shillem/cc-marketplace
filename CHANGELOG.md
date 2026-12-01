@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.8] - 2026-12-01
+
+### Updated
+
+- **code-swiss-knife** plugin bumped to 1.5.0 — update `context7-docs` for the current `ctx7` CLI: one-step `search`, version selection with `--tag` and `--library-version`, upgrade guides, and library source lookups, with queries phrased in library terms instead of pasted project material
+
 ## [1.6.7] - 2026-11-13
 
 ### Updated

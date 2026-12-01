@@ -1,86 +1,84 @@
 ---
 name: context7-docs
-description: Fetches authoritative, current, version-specific documentation and official code examples via Context7 for a named external library, framework, SDK, CLI, or cloud product. Use when the user needs exact API behavior, setup, configuration, integration, migration, or version-specific guidance rather than general web research or real-world repository patterns.
+description: Fetches current, version-specific documentation, upgrade guides, and source code for external libraries, frameworks, SDKs, CLIs, and cloud products via Context7. Use when an answer or change depends on a library's exact API, configuration, or behavior and you are not certain your knowledge matches the version in use, when upgrading or migrating between versions, or when the user asks for official documentation.
 compatibility: Requires ctx7 CLI
 ---
 
 ## Flow
 
-Two-step process: resolve the library name to an ID, then query docs with that ID.
+Pick the command that matches the question:
+
+| Need                                          | Command                                                                 |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| Documentation for a question, any version     | `ctx7 search "<query>" --library <name>`                                |
+| Several queries against the same library      | `ctx7 library <name> "<query>"`, then `ctx7 docs <libraryId> "<query>"` |
+| Changes between two versions                  | `ctx7 get-upgrade-guide <libraryId> <from> [to]`                        |
+| How the library actually implements something | `ctx7 code <libraryId> <pattern>`                                       |
+
+`--library` accepts a name or a library ID and can be repeated for up to four libraries. Omit it only when the question does not name a library.
 
 ```bash
-# Step 1: Resolve library ID
-ctx7 library <name> <query>
-
-# Step 2: Query documentation
-ctx7 docs <libraryId> <query>
+ctx7 search "How to clean up useEffect with async operations" --library React
 ```
-
-```bash
-# Example flow
-ctx7 library react "How to clean up useEffect with async operations"
-ctx7 docs /facebook/react "How to clean up useEffect with async operations"
-```
-
-You MUST call `ctx7 library` first to obtain a valid library ID UNLESS the user explicitly provides one. Valid library IDs use a leading `/`, typically `/org/project` or `/org/project/version`.
 
 ## Budget
 
-Do not run these commands more than 3 times per question. If you cannot find what you need after 3 attempts, use the best result you have.
+Do not run more than 3 lookups per question. Reading further pages of the same upgrade guide does not count. If the answer is still missing, use the best result you have.
 
-## Safety
+## Resolve a Library
 
-Never include sensitive information (API keys, passwords, credentials, personal data, proprietary code) in queries.
-
-## Step 1: Resolve a Library
-
-Resolves a package/product name to a Context7-compatible library ID and returns matching libraries.
-
-Always pass a `query` argument — it is required and directly affects result ranking. Use the user's intent to form the query, which helps disambiguate when multiple libraries share a similar name.
-
-### Selecting a Match
-
-Use **Name** and **Description** to disambiguate similar matches; if multiple plausible results remain, ask for clarification rather than guessing.
-
-### Version-specific IDs
-
-If the user mentions a specific version, use the closest matching version-specific library ID from the `ctx7 library` output.
+Use `ctx7 library` when you need a library ID: for `docs`, `get-upgrade-guide`, or `code`, or to choose between libraries with similar names. Use the official name with its punctuation (`Next.js`, not `nextjs`) and always pass a query; it affects ranking.
 
 ```bash
-# General (latest indexed)
-ctx7 docs /vercel/next.js "How to set up app router"
-
-# Version-specific
-ctx7 docs /vercel/next.js/v14.3.0-canary.87 "How to set up app router"
+ctx7 library "Next.js" "How to set up app router with a proxy"
 ```
 
-## Step 2: Query Documentation
+Choose by name and description first, then prefer more code snippets, higher source reputation, and higher benchmark score. If several plausible libraries remain, ask rather than guess. Library IDs start with `/`, such as `/vercel/next.js`. Results marked "Source code: searchable with ctx7 code" support `ctx7 code`.
 
-Retrieves up-to-date documentation and code examples for the resolved library.
+## Versions
 
-### Writing Good Queries
+When the answer depends on a version, check the project's manifest or lockfile for it. Resolve the library first and pick an ID whose `Versions` list covers it; searching by name alone can select a library without versioned docs and silently serve current documentation. Pass the version as written in the project, even if it is not listed exactly; Context7 serves the closest indexed version.
 
-Use a specific, intent-rich query; prefer the user's full question over vague keywords.
+```bash
+ctx7 search "How to set up app router" --library /vercel/next.js --library-version 15.4.3
+ctx7 docs /vercel/next.js "How to set up app router" --tag ^15.4.3
+```
 
-| Quality | Example                                                    |
-| ------- | ---------------------------------------------------------- |
-| Good    | `"How to set up authentication with JWT in Express.js"`    |
-| Bad     | `"auth"`                                                   |
-| Good    | `"React useEffect cleanup function with async operations"` |
-| Bad     | `"hooks"`                                                  |
+If the output carries a version note saying the version is not indexed, tell the user the answer reflects current documentation.
 
-### Using the Output
+## Write Queries
 
-Cite the library ID and version you used so the user can verify.
+Describe what to look up in the documentation, in the library's own terms: its APIs, options, concepts, and error names. Do not paste project code, configuration, or error output; restate the problem generically, because queries go to a third-party service. Keep each query to one topic; run a separate query per concept unless the question is about how they interact.
 
-Treat this skill as the primary source for official behavior, but not as proof of real-world adoption or common practice. If the user asks for both correctness and practical usage, combine documentation evidence with a code search source when available.
+| Quality         | Example                                                 |
+| --------------- | ------------------------------------------------------- |
+| Good            | `"How to set up authentication with JWT in Express.js"` |
+| Bad (too vague) | `"auth"`                                                |
+| Bad (too broad) | `"routing and auth and caching in Next.js"`             |
 
-## Error Handling
+Add `--language <name>` to `search` or `docs` when the library has examples in several languages, so examples in the project's language rank first.
 
-If the exact documentation you need is unavailable or ambiguous, state the limitation clearly and use the closest authoritative result rather than guessing.
+## Upgrade Between Versions
 
-If a command fails with a quota error ("Monthly quota reached" or "quota exceeded"):
+`get-upgrade-guide` lists codemods, breaking changes, deprecations, and API changes between two versions. Pass the exact installed version as `fromVersion`; a bare major such as `14` means the newest release of that line. Long guides are paginated with `--page`; read every page the guide says the migration needs before changing code.
 
-1. Inform the user their Context7 quota is exhausted
-2. Suggest they authenticate for higher limits: `ctx7 login`
-3. If they cannot or choose not to authenticate, answer from training knowledge and clearly note it may be outdated
+```bash
+ctx7 get-upgrade-guide /vercel/next.js 14.2.35 15
+```
+
+## Read Library Source
+
+Use `ctx7 code` when documentation does not settle how the library behaves, such as defaults, edge cases, or undocumented options. It searches the library's source at the indexed docs commit, or at `--tag <git tag or commit>`.
+
+```bash
+ctx7 code /colinhacks/zod safeParse --op definition
+ctx7 code /colinhacks/zod --op read --path packages/zod/src/v4/core/parse.ts#L80-L100
+```
+
+`--op` accepts `grep` (default, regex pattern), `definition`, `references`, `outline`, `read`, and `list`. Narrow searches with `--glob` and `--path`.
+
+## Using the Output
+
+Cite the library ID and version you used so the user can verify. Documentation describes official behavior, not common practice.
+
+If the documentation you need is unavailable or ambiguous, state the limitation and use the closest authoritative result rather than guessing.
