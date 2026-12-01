@@ -5,17 +5,17 @@ with four skills:
 
 - `code-reviewer` for reviewing diffs, pull requests, and local changes across behavior, contracts, tests, maintainability, and documentation
 - `gitter` for commits and pull request workflows
-- `context7-docs` for current, version-specific documentation and code examples via Context7
+- `context7-docs` for current, version-specific documentation, upgrade guides, and library source via Context7
 - `github-code-search` for real-world usage and implementation examples across GitHub code
 
 ## Included Skills
 
-| Skill                | Purpose                                                                                 | Example request                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `code-reviewer`      | Focused reviews for behavior, contracts, tests, maintainability, and docs               | `/code-reviewer review staged changes`                                                  |
-| `gitter`             | Commit current work and open or refresh pull requests                                   | `/gitter commit`, `/gitter pr`                                                          |
-| `context7-docs`      | Fetch current, version-specific docs and code examples for external libraries and tools | `/context7-docs react useEffect cleanup`, `/context7-docs nextjs app router middleware` |
-| `github-code-search` | Find practical usage and implementation examples across GitHub code                     | `/github-code-search AbortSignal.any TypeScript`                                        |
+| Skill                | Purpose                                                                                 | Example request                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `code-reviewer`      | Focused reviews for behavior, contracts, tests, maintainability, and docs               | `/code-reviewer review staged changes`                                           |
+| `gitter`             | Commit current work and open or refresh pull requests                                   | `/gitter commit`, `/gitter pr`                                                   |
+| `context7-docs`      | Fetch current, version-specific docs, upgrade guides, and source for external libraries | `/context7-docs react useEffect cleanup`, `/context7-docs upgrade next 14 to 15` |
+| `github-code-search` | Find practical usage and implementation examples across GitHub code                     | `/github-code-search AbortSignal.any TypeScript`                                 |
 
 ## Usage
 
@@ -60,11 +60,13 @@ diff.
 
 ### `context7-docs`
 
-Use for authoritative, up-to-date API, setup, configuration, integration, and migration docs.
+Use for authoritative, up-to-date API, setup, configuration, and integration docs, for upgrade guides between library versions, and for reading a library's source when the docs do not settle a behavior.
 
 ```text
 /context7-docs react useEffect cleanup with async operations
 /context7-docs nextjs app router middleware setup
+/context7-docs upgrade next 14.2.35 to 15
+/context7-docs how zod safeParse builds its error
 ```
 
 ### `github-code-search`
@@ -90,7 +92,7 @@ Use for practical API usage, library integration, and implementation examples in
 
 ### `context7-docs`
 
-- `ctx7` on `PATH`
+- `ctx7` on `PATH`, recent enough to provide `search`, `code`, and `get-upgrade-guide` (run `ctx7 upgrade`)
 
 ### `github-code-search`
 
