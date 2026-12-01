@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 (2026-12-01)
+
+### Changed
+
+- `context7-docs` triggers when the agent is unsure its knowledge matches the library version in use, not only on explicit requests for documentation
+- `context7-docs` uses one-step `ctx7 search` by default and keeps `ctx7 library` followed by `ctx7 docs` for repeated queries against one library
+- `context7-docs` selects versions with `--tag` and `--library-version` on a resolved library ID instead of version-specific IDs, and reports when a version is not indexed
+- `context7-docs` covers `ctx7 get-upgrade-guide` for migrations and `ctx7 code` for reading library source at a version
+- `context7-docs` queries stay on one topic, are phrased in the library's own terms, and never include pasted project code, configuration, or error output
+- Removed `context7-docs` quota-error steps the agent can infer from command output
+
 ## 1.4.2 (2026-11-05)
 
 ### Changed
