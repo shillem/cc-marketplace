@@ -1,7 +1,6 @@
 # code-swiss-knife
 
-Claude Code plugin that bundles practical development skills. It currently ships
-with four skills:
+Claude Code plugin that bundles practical development skills. It currently ships with four skills:
 
 - `code-reviewer` for reviewing diffs, pull requests, and local changes across behavior, contracts, tests, maintainability, and documentation
 - `gitter` for commits and pull request workflows
@@ -19,8 +18,7 @@ with four skills:
 
 ## Usage
 
-Use the skill directly with its slash command, or ask Claude Code naturally to
-review code, create a commit, open a pull request, or find real-world code examples.
+Use the skill directly with its slash command, or ask Claude Code naturally to review code, create a commit, open a pull request, or find real-world code examples.
 
 ### `code-reviewer`
 
@@ -43,15 +41,11 @@ A broad `security` request reviews both boundary controls and runtime disclosure
 /code-reviewer run an adversarial review of the current branch against <target-branch> using <independent-review-capability>
 ```
 
-For branch reviews, prefer an explicit target branch or ref instead of assuming
-`main`. PR reviews require `gh`.
+For branch reviews, prefer an explicit target branch or ref instead of assuming `main`. PR reviews require `gh`.
 
 ### `gitter`
 
-Use for commit and PR workflows. PR creation inspects the branch against its base,
-refreshes an existing open PR for the branch when present, and drafts
-reviewer-facing titles and concise Summary/Changes bodies from the full branch
-diff.
+Use for commit and PR workflows. PR creation inspects the branch against its base, refreshes an existing open PR for the branch when present, and drafts reviewer-facing titles and concise Summary/Changes bodies from the full branch diff.
 
 ```text
 /gitter commit
