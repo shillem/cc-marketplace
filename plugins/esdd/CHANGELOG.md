@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3 (2026-12-07)
+
+### Changed
+
+- Show the user the full verification report, unaltered, whether a subagent or an inline review produced it
+
 ## 1.3.2 (2026-11-13)
 
 ### Changed

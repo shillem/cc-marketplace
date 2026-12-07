@@ -28,8 +28,7 @@ yt-dlp --restrict-filenames -P "<yt-dlp-download-folder>" -o "%(title)s.%(ext)s"
   yt-dlp --restrict-filenames -P "<yt-dlp-download-folder>" -o "%(title)s.%(ext)s" \
     -f "bv*[height<=1080]+ba/b[height<=1080]" --merge-output-format mp4 "<url>"
   ```
-- A specific format from the format list — first inspect with `yt-dlp -F "<url>"`,
-  then pick by id: `yt-dlp -f 137+140 "<url>"`
+- A specific format from the format list — first inspect with `yt-dlp -F "<url>"`, then pick by id: `yt-dlp -f 137+140 "<url>"`
 - Whole playlist: pass the playlist URL as-is. To limit, add `--playlist-items 1-5`
 - Resume / skip already-downloaded: `--continue --no-overwrites` (default behavior is fine for most cases)
 
@@ -48,10 +47,6 @@ yt-dlp -x --audio-format mp3 --audio-quality 0 --restrict-filenames -P "<yt-dlp-
 
 ## Access problems
 
-- **Non-YouTube sites**: yt-dlp supports 1000+ sites (Vimeo, Twitch, SoundCloud,
-  Twitter/X, TikTok, etc.). The commands above generally work as-is — pass the
-  URL. Site-specific quirks (DRM, private URLs) are documented at
-  <https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md>.
-- **Age-gated / region-locked videos**: pass `--cookies-from-browser <browser>`
-  (e.g. `safari`, `chrome`, `firefox`) to use the user's logged-in session
+- **Non-YouTube sites**: yt-dlp supports 1000+ sites (Vimeo, Twitch, SoundCloud, Twitter/X, TikTok, etc.). The commands above generally work as-is — pass the URL. Site-specific quirks (DRM, private URLs) are documented at <https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md>.
+- **Age-gated / region-locked videos**: pass `--cookies-from-browser <browser>` (e.g. `safari`, `chrome`, `firefox`) to use the user's logged-in session
 - **Rate limits / 429s**: add `--sleep-requests 1 --sleep-interval 5 --max-sleep-interval 15`

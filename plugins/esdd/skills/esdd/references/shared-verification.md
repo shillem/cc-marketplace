@@ -22,3 +22,5 @@ Use an isolated subagent or fresh agent context if available. Send it the prompt
 - End each issue with a `- Recommendation:` entry that states whether to update artifacts, implementation or both and gives the specific change with file/line references. When another fix is plausible, explain why the recommended one is preferable; when the evidence favors neither, say so and name the decision the user must make. Recommend revisions to the owning artifacts; code does not automatically establish intended behavior.
 - Output the report listing issues by priority (CRITICAL / MAJOR / MINOR), or state that no issues were found.
 ```
+
+Show the user the full report in the format the prompt defines, whether a subagent or an inline review produced it. Do not alter any part of it.

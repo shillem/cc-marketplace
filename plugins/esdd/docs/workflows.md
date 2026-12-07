@@ -1,8 +1,6 @@
 # Workflows
 
-A workflow defines which artifacts are produced during planning, implementation,
-and archiving. ESDD ships with two built-in workflows, and you can define custom
-ones in your project's `config.yaml`.
+A workflow defines which artifacts are produced during planning, implementation, and archiving. ESDD ships with two built-in workflows, and you can define custom ones in your project's `config.yaml`.
 
 ## The Planning Chain
 
@@ -21,10 +19,7 @@ Each artifact has one responsibility and reads what comes before it:
 | design   | How, built on the specs              | proposal, specs          |
 | tasks    | Implementation steps                 | All of the above         |
 
-Scope comes first so specs know which domains to cover. Specs come before design
-so requirements are written without an approach in view, and design builds on
-settled requirements. For a small change, design stays short, and `--fast` skips
-the pauses between artifacts.
+Scope comes first so specs know which domains to cover. Specs come before design so requirements are written without an approach in view, and design builds on settled requirements. For a small change, design stays short, and `--fast` skips the pauses between artifacts.
 
 ## Built-in Workflows
 
@@ -36,9 +31,7 @@ Apply:   tasks (group by group)
 Archive: specs (merge deltas into domain specs)
 ```
 
-At archive, the change's delta specs merge into the domain specs at
-`.ai/esdd/domains/`. Over time, the domain specs become living documentation
-that gives agents persistent context about how your system works.
+At archive, the change's delta specs merge into the domain specs at `.ai/esdd/domains/`. Over time, the domain specs become living documentation that gives agents persistent context about how your system works.
 
 **Choose spec-global when:**
 
@@ -54,8 +47,7 @@ Apply:   tasks (group by group)
 Archive: (no spec merge)
 ```
 
-Specs serve the current change only. At archive, they move with the change into
-the archive directory without merging into domain specs.
+Specs serve the current change only. At archive, they move with the change into the archive directory without merging into domain specs.
 
 **Choose spec-local when:**
 
@@ -65,8 +57,7 @@ the archive directory without merging into domain specs.
 
 ## Custom Workflows
 
-You can define custom workflows in your project's `.ai/esdd/config.yaml`. A workflow
-is a named combination of artifact sequences for each phase:
+You can define custom workflows in your project's `.ai/esdd/config.yaml`. A workflow is a named combination of artifact sequences for each phase:
 
 ```yaml
 workflows:
@@ -78,10 +69,7 @@ workflows:
       - tasks
 ```
 
-Custom workflows can use any combination of the built-in artifact types
-(`proposal`, `specs`, `design`, `tasks`) and artifacts you define. A workflow that
-includes specs needs an artifact before them with a `Domains` section. To merge
-specs into domain knowledge, add an `archive` section:
+Custom workflows can use any combination of the built-in artifact types (`proposal`, `specs`, `design`, `tasks`) and artifacts you define. A workflow that includes specs needs an artifact before them with a `Domains` section. To merge specs into domain knowledge, add an `archive` section:
 
 ```yaml
 workflows:
@@ -96,13 +84,11 @@ workflows:
       - specs
 ```
 
-Without an `archive` section, specs stay with the archived change, as in
-`spec-local`.
+Without an `archive` section, specs stay with the archived change, as in `spec-local`.
 
 ## Choosing a Workflow
 
-Ask whether this change's specs should become part of the maintained domain specs.
-If yes, use `spec-global`; if not, use `spec-local`.
+Ask whether this change's specs should become part of the maintained domain specs. If yes, use `spec-global`; if not, use `spec-local`.
 
 You can set a project default during `init` and override per-change with `--workflow`:
 
