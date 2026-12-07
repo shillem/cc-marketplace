@@ -1,21 +1,14 @@
 # Commands Reference
 
-All commands are invoked through the `/esdd` skill followed by the action name
-and optional arguments.
+All commands are invoked through the `/esdd` skill followed by the action name and optional arguments.
 
 ```text
 /esdd <action> [change-name|description] [flags]
 ```
 
-If you forget a command's shape in the middle of a session, run `/esdd` without
-an action to show a compact command summary with usage and key flags.
+If you forget a command's shape in the middle of a session, run `/esdd` without an action to show a compact command summary with usage and key flags.
 
-ESDD selects the named change, the one established in conversation, or the only
-relevant open change; it asks when unclear. Post-apply corrections need no command.
-Artifacts describe the clean target, not a repair log. Edit when the user asks
-for changes, including during discussion or review; the request covers the routine
-fixes and checks needed to finish it. Finishing a phase does not start the next
-one unless the user asked for it.
+ESDD selects the named change, the one established in conversation, or the only relevant open change; it asks when unclear. Post-apply corrections need no command. Artifacts describe the clean target, not a repair log. Edit when the user asks for changes, including during discussion or review; the request covers the routine fixes and checks needed to finish it. Finishing a phase does not start the next one unless the user asked for it.
 
 ## init
 
@@ -44,16 +37,13 @@ Surveys the project and walks you through setup:
 
 ## document
 
-Document domains directly from existing code, creating or updating domain spec
-files without going through a full change workflow.
+Document domains directly from existing code, creating or updating domain spec files without going through a full change workflow.
 
 ```text
 /esdd document --domain <name>[:<description>] [--domain ...] --scan <glob>
 ```
 
-Scans your codebase and produces domain spec files at `.ai/esdd/domains/`. Use
-this to bootstrap domain knowledge from an existing project or to update domain
-specs independently of a change.
+Scans your codebase and produces domain spec files at `.ai/esdd/domains/`. Use this to bootstrap domain knowledge from an existing project or to update domain specs independently of a change.
 
 **Flags:**
 
@@ -62,17 +52,12 @@ specs independently of a change.
 | `--domain <name>[:<description>]` | Domain to document (required, repeatable)             |
 | `--scan <glob>`                   | Shared glob pattern to scope the code scan (required) |
 
-`--scan` is required and is shared by all requested domains. For each domain,
-ESDD explores the scoped files based on the domain name and description when
-provided. Domains without descriptions have one inferred from the relevant code
-found in that scope.
+`--scan` is required and is shared by all requested domains. For each domain, ESDD explores the scoped files based on the domain name and description when provided. Domains without descriptions have one inferred from the relevant code found in that scope.
 
 **What happens:**
 
-1. For each domain, explores the specified scope and resolves a description if
-   needed from the relevant code
-2. Produces a domain spec file at `.ai/esdd/domains/<name>.md` using the domain
-   template
+1. For each domain, explores the specified scope and resolves a description if needed from the relevant code
+2. Produces a domain spec file at `.ai/esdd/domains/<name>.md` using the domain template
 3. Registers the domain in `config.yaml`, reusing the resolved description
 
 ## explore
@@ -105,14 +90,9 @@ Create and plan a new change.
 /esdd new [change-name] [--fast] [--workflow <name>]
 ```
 
-If no change name is provided, ESDD derives one from the description you give
-when asked what you want to build (e.g., "Add user authentication" becomes
-`add-user-authentication`). The optional `change-name` only controls the change
-folder name — ESDD still asks for a description before planning.
+If no change name is provided, ESDD derives one from the description you give when asked what you want to build (e.g., "Add user authentication" becomes `add-user-authentication`). The optional `change-name` only controls the change folder name — ESDD still asks for a description before planning.
 
-Walks through the plan phase artifacts sequentially. For artifacts marked as
-review points (proposal, design), ESDD surfaces key decisions and asks for your
-input before moving on.
+Walks through the plan phase artifacts sequentially. For artifacts marked as review points (proposal, design), ESDD surfaces key decisions and asks for your input before moving on.
 
 **Flags:**
 
@@ -130,17 +110,13 @@ input before moving on.
 
 ## continue
 
-Plan or revise an existing change, including after apply. This command edits
-artifacts only; it never starts implementation.
+Plan or revise an existing change, including after apply. This command edits artifacts only; it never starts implementation.
 
 ```
 /esdd continue [change-name] [--fast]
 ```
 
-Resumes pending planning or revises existing artifacts as requested, even after
-apply. Fixes invalid artifacts before generating more, asking only for necessary
-decisions. When planning is complete, suggests `apply` for unchecked work or
-`verify` for completed implementation; it never runs either automatically.
+Resumes pending planning or revises existing artifacts as requested, even after apply. Fixes invalid artifacts before generating more, asking only for necessary decisions. When planning is complete, suggests `apply` for unchecked work or `verify` for completed implementation; it never runs either automatically.
 
 **Flags:**
 
@@ -158,9 +134,7 @@ Implement the planned change by processing task groups.
 
 Requires all plan artifacts to be complete before starting.
 
-Task groups (defined in the tasks artifact) are processed **sequentially**, each
-in a fresh agent context when isolation is available; otherwise, the parent agent processes it inline. Between groups, ESDD pauses
-for you to review what was implemented.
+Task groups (defined in the tasks artifact) are processed **sequentially**, each in a fresh agent context when isolation is available; otherwise, the parent agent processes it inline. Between groups, ESDD pauses for you to review what was implemented.
 
 **Flags:**
 
@@ -186,12 +160,7 @@ The tasks artifact organizes work into numbered, deliverable-focused groups:
 - [ ] 2.3 Add tests for login
 ```
 
-Each group becomes a discrete implementation step. The agent receives the group
-title, the `tasks.md` path, and all non-task plan artifacts for context; it reads
-`tasks.md` to work through only the assigned group. Dependencies are listed
-in planning order, but contradictions require a decision, not precedence by
-order. Subagent notes must agree with the artifacts. After a revised plan, apply
-also handles authorized corrections that no remaining task group owns.
+Each group becomes a discrete implementation step. The agent receives the group title, the `tasks.md` path, and all non-task plan artifacts for context; it reads `tasks.md` to work through only the assigned group. Dependencies are listed in planning order, but contradictions require a decision, not precedence by order. Subagent notes must agree with the artifacts. After a revised plan, apply also handles authorized corrections that no remaining task group owns.
 
 ## verify
 
@@ -203,19 +172,10 @@ Verify that the implementation matches the planned intent.
 
 Runs after `apply` to check coherence and correctness:
 
-- **Coherence** — Do the artifacts agree with each other and stay within what
-  their instructions allow? Is leftover code or tests removed, and does new code
-  follow project patterns?
+- **Coherence** — Do the artifacts agree with each other and stay within what their instructions allow? Is leftover code or tests removed, and does new code follow project patterns?
 - **Correctness** — Are requirements actually implemented? Is test coverage adequate?
 
-Outputs issues by priority (**CRITICAL**, **MAJOR**, **MINOR**), or states that
-none were found. Each issue ends with a recommendation stating whether to update
-artifacts, implementation or both, with file/line references and, when another
-fix is plausible, why the recommended one is preferable. ESDD waits for you to
-accept the recommendations or name the issues to handle differently, revising
-artifacts first when both need changing.
-Approved code corrections are tested in the session without another `apply`;
-status and verification are checked again afterward.
+Outputs issues by priority (**CRITICAL**, **MAJOR**, **MINOR**), or states that none were found. Each issue ends with a recommendation stating whether to update artifacts, implementation or both, with file/line references and, when another fix is plausible, why the recommended one is preferable. ESDD waits for you to accept the recommendations or name the issues to handle differently, revising artifacts first when both need changing. Approved code corrections are tested in the session without another `apply`; status and verification are checked again afterward.
 
 ## archive
 
@@ -225,12 +185,10 @@ Archive a completed change and merge domain knowledge.
 /esdd archive [change-name] [--skip-verify]
 ```
 
-Runs verification unless skipped. Discrepancies follow the same recommendations
-and rechecks as `verify`, with the additional option to archive anyway. Then it:
+Runs verification unless skipped. Discrepancies follow the same recommendations and rechecks as `verify`, with the additional option to archive anyway. Then it:
 
 1. Merges delta specs into accumulated domain specifications
-2. Moves the change from `changes/` to `archive/` with a date prefix
-   (e.g., `archive/2026-04-02-add-user-auth/`)
+2. Moves the change from `changes/` to `archive/` with a date prefix (e.g., `archive/2026-04-02-add-user-auth/`)
 3. Updates `config.yaml` with any new domains discovered from spec descriptions
 
 **Flags:**
@@ -239,8 +197,7 @@ and rechecks as `verify`, with the additional option to archive anyway. Then it:
 | --------------- | ------------------------------------------- |
 | `--skip-verify` | Skip the verification step before archiving |
 
-**Note:** Only the `spec-global` workflow merges delta specs into domain specs.
-`spec-local` changes are moved to the archive with their specs as they are.
+**Note:** Only the `spec-global` workflow merges delta specs into domain specs. `spec-local` changes are moved to the archive with their specs as they are.
 
 ## view
 
@@ -253,8 +210,7 @@ Display a project status dashboard.
 Shows:
 
 - **Setup** — ESDD path, configured domains, default workflow
-- **Active changes** — Table with change name, workflow, plan completion + last
-  modified, apply completion + last modified
+- **Active changes** — Table with change name, workflow, plan completion + last modified, apply completion + last modified
 - **Archived changes** — Count of completed changes
 
 No suggestions or next steps — just the current state.

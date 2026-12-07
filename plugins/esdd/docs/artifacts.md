@@ -1,7 +1,6 @@
 # Artifacts
 
-Artifacts are the structured documents ESDD produces during planning. Each artifact
-has a specific purpose and builds on the ones before it.
+Artifacts are the structured documents ESDD produces during planning. Each artifact has a specific purpose and builds on the ones before it.
 
 ## Overview
 
@@ -12,14 +11,11 @@ has a specific purpose and builds on the ones before it.
 | Design   | Technical approach, decisions, trade-offs                                 |  Yes   |
 | Tasks    | Implementation checklist grouped into deliverable-focused vertical slices |   No   |
 
-**Review artifacts** trigger an interactive review during planning (unless
-`--fast` is used). ESDD surfaces key decisions, assumptions, and scope questions
-for you to validate before moving on.
+**Review artifacts** trigger an interactive review during planning (unless `--fast` is used). ESDD surfaces key decisions, assumptions, and scope questions for you to validate before moving on.
 
 ## Proposal
 
-The _why_ and _what_ document. Establishes motivation and scope before specs and
-design, so it stays at the level of systems and contracts rather than code.
+The _why_ and _what_ document. Establishes motivation and scope before specs and design, so it stays at the level of systems and contracts rather than code.
 
 **Sections:**
 
@@ -28,18 +24,15 @@ design, so it stays at the level of systems and contracts rather than code.
 - **Domains** — New domains to create, existing domains being modified
 - **Impact** — Systems, external contracts and their consumers that the change affects
 
-The domains section is critical — it determines the structure of the specs
-artifact that follows.
+The domains section is critical — it determines the structure of the specs artifact that follows.
 
 ## Specs
 
-Domain-scoped requirements with testable scenarios. This is the most structured
-artifact and the one that persists longest in the `spec-global` workflow.
+Domain-scoped requirements with testable scenarios. This is the most structured artifact and the one that persists longest in the `spec-global` workflow.
 
 **Structure:**
 
-Each domain gets its own spec file (e.g., `specs/auth.md`) with YAML
-frontmatter containing a description.
+Each domain gets its own spec file (e.g., `specs/auth.md`) with YAML frontmatter containing a description.
 
 Requirements follow a strict format:
 
@@ -68,23 +61,15 @@ Generate a secure session token upon successful login.
 - **REMOVED** — With reason and migration guidance
 - **RENAMED** — FROM:/TO: format for traceability
 
-Requirements describe outcomes and boundary constraints rather than implementation
-mechanisms or test procedures.
+Requirements describe outcomes and boundary constraints rather than implementation mechanisms or test procedures.
 
-Every requirement must have at least one concrete scenario. Add a scenario per
-distinct outcome, not per trigger; scenarios are representative acceptance cases,
-not a test inventory, and use exactly four hashtags (`####`).
+Every requirement must have at least one concrete scenario. Add a scenario per distinct outcome, not per trigger; scenarios are representative acceptance cases, not a test inventory, and use exactly four hashtags (`####`).
 
-When renaming and modifying the same requirement, list the rename under RENAMED
-and the full updated requirement under MODIFIED using the new name. During the
-archive phase of the `spec-global` workflow, renames are applied before modifications
-and delta specs are merged into `.ai/esdd/domains/<domain>.md`.
+When renaming and modifying the same requirement, list the rename under RENAMED and the full updated requirement under MODIFIED using the new name. During the archive phase of the `spec-global` workflow, renames are applied before modifications and delta specs are merged into `.ai/esdd/domains/<domain>.md`.
 
 ## Design
 
-The _how_ document. Captures technical approach, trade-offs, and decisions.
-Design owns code-level investigation. When it changes expected behavior, the
-affected specs are rewritten to match.
+The _how_ document. Captures technical approach, trade-offs, and decisions. Design owns code-level investigation. When it changes expected behavior, the affected specs are rewritten to match.
 
 **Sections:**
 
@@ -124,19 +109,14 @@ The implementation checklist. Organizes work into sequential, deliverable-focuse
 
 ## Artifact Dependencies
 
-Artifacts are generated in workflow order, and each depends on the ones before it.
-An artifact is **blocked** until all its dependencies are **ready**.
+Artifacts are generated in workflow order, and each depends on the ones before it. An artifact is **blocked** until all its dependencies are **ready**.
 
 ```
 proposal → specs → design → tasks
 ```
 
-During `apply`, the agent receives all plan artifacts as context alongside the
-specific task group being implemented.
+During `apply`, the agent receives all plan artifacts as context alongside the specific task group being implemented.
 
 ## Customization
 
-You can customize artifact behavior — toggle interactive review, replace or
-extend planning instructions, use project-specific templates — through overrides
-in `config.yaml`. See [Artifact Overrides](docs.configuration.md#artifact-overrides)
-and [Custom Templates](docs.configuration.md#custom-templates) for details.
+You can customize artifact behavior — toggle interactive review, replace or extend planning instructions, use project-specific templates — through overrides in `config.yaml`. See [Artifact Overrides](configuration.md#artifact-overrides) and [Custom Templates](configuration.md#custom-templates) for details.

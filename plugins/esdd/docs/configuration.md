@@ -14,8 +14,7 @@ Override the default ESDD directory location.
 export ESDD_PATH=.esdd/
 ```
 
-By default, ESDD stores everything under `.ai/esdd/` relative to your project
-root. Set `ESDD_PATH` to change this.
+By default, ESDD stores everything under `.ai/esdd/` relative to your project root. Set `ESDD_PATH` to change this.
 
 ## Project Configuration
 
@@ -41,8 +40,7 @@ domains:
 
 ### Per-Change Configuration
 
-Each change can override the project workflow. When you use `--workflow` with
-`/esdd new`, a `change.yaml` is created in the change directory:
+Each change can override the project workflow. When you use `--workflow` with `/esdd new`, a `change.yaml` is created in the change directory:
 
 ```yaml
 # .ai/esdd/changes/add-auth/change.yaml
@@ -51,13 +49,11 @@ workflow: spec-local
 
 ## Domains
 
-Domains are named areas of your project that organize specifications. They're
-defined during `init` and can grow over time.
+Domains are named areas of your project that organize specifications. They're defined during `init` and can grow over time.
 
 ### What domains represent
 
-A domain is a bounded context — a distinct area of functionality with its own
-requirements:
+A domain is a bounded context — a distinct area of functionality with its own requirements:
 
 ```yaml
 domains:
@@ -71,19 +67,13 @@ domains:
 
 ### How domains are used
 
-1. **During planning** — Specs are scoped per domain, so each domain gets its own
-   spec file (e.g., `specs/auth.md`)
-2. **During archiving** — Delta specs are merged into accumulated domain specs at
-   `.ai/esdd/domains/<domain>.md`
-3. **As persistent context** — Accumulated specs give agents understanding of your
-   system that carries across changes
+1. **During planning** — Specs are scoped per domain, so each domain gets its own spec file (e.g., `specs/auth.md`)
+2. **During archiving** — Delta specs are merged into accumulated domain specs at `.ai/esdd/domains/<domain>.md`
+3. **As persistent context** — Accumulated specs give agents understanding of your system that carries across changes
 
 ### Domain growth
 
-Domains can be added during `init`, created with `document`, or emerge naturally.
-When a change introduces specs for a new domain, the archive process detects it
-and updates `config.yaml` automatically. The `document` command also registers
-new domains when producing specs from existing code.
+Domains can be added during `init`, created with `document`, or emerge naturally. When a change introduces specs for a new domain, the archive process detects it and updates `config.yaml` automatically. The `document` command also registers new domains when producing specs from existing code.
 
 ## Directory Structure
 
@@ -111,9 +101,7 @@ After initialization:
 
 ## Artifact Overrides
 
-You can override artifact properties from `schema.yaml` by adding an `artifacts`
-section to your `config.yaml`. This lets you customize behavior without forking
-the plugin.
+You can override artifact properties from `schema.yaml` by adding an `artifacts` section to your `config.yaml`. This lets you customize behavior without forking the plugin.
 
 ```yaml
 artifacts:
@@ -154,10 +142,7 @@ Instructions follow a three-tier priority:
 
 ### Merge behavior
 
-Overrides use a **two-level merge**. At the artifact level, your config properties
-are spread over the schema defaults. When both sides have an object for the same
-key (like `plan`), those objects are also merged — so you can override individual
-properties without losing siblings:
+Overrides use a **two-level merge**. At the artifact level, your config properties are spread over the schema defaults. When both sides have an object for the same key (like `plan`), those objects are also merged — so you can override individual properties without losing siblings:
 
 ```yaml
 # Only overrides review — instruction is preserved from schema.yaml
@@ -169,10 +154,7 @@ artifacts:
 
 ## Custom Templates
 
-Place project-specific artifact templates in `.ai/esdd/templates/`. Templates
-there are automatically discovered and used alongside the built-in ones, letting
-you customize the structure of generated artifacts to match your project's
-conventions.
+Place project-specific artifact templates in `.ai/esdd/templates/`. Templates there are automatically discovered and used alongside the built-in ones, letting you customize the structure of generated artifacts to match your project's conventions.
 
 ## Custom Workflows
 
@@ -189,22 +171,12 @@ workflows:
       - tasks
 ```
 
-Built-in artifact types for custom workflows: `proposal`, `specs`, `design`,
-`tasks`. You can also define new artifact types in `artifacts`. The order
-in the `plan` array determines the generation sequence and dependency chain.
+Built-in artifact types for custom workflows: `proposal`, `specs`, `design`, `tasks`. You can also define new artifact types in `artifacts`. The order in the `plan` array determines the generation sequence and dependency chain.
 
-Each planning artifact receives the existing files from all preceding artifacts.
-Built-in artifacts describe only their own sections and inputs, so most
-recombinations work unchanged. Three contracts connect them:
+Each planning artifact receives the existing files from all preceding artifacts. Built-in artifacts describe only their own sections and inputs, so most recombinations work unchanged. Three contracts connect them:
 
-- **Domains** — specs create one file per domain listed in the preceding
-  artifact's `Domains` section, so a workflow with specs needs an artifact before
-  them that provides it
-- **Spec format** — file names, frontmatter `description`, delta headers and
-  `Requirement`/`Scenario` headings, which archive reads
-- **Task format** — `## N.` groups and `- [ ] N.M` tasks, which the CLI and apply
-  read
+- **Domains** — specs create one file per domain listed in the preceding artifact's `Domains` section, so a workflow with specs needs an artifact before them that provides it
+- **Spec format** — file names, frontmatter `description`, delta headers and `Requirement`/`Scenario` headings, which archive reads
+- **Task format** — `## N.` groups and `- [ ] N.M` tasks, which the CLI and apply read
 
-Custom artifacts, templates and instruction overrides must keep the contracts they
-take part in. The CLI validates configuration structure, not compatibility between
-artifact contents.
+Custom artifacts, templates and instruction overrides must keep the contracts they take part in. The CLI validates configuration structure, not compatibility between artifact contents.
