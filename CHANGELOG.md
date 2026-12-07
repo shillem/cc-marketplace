@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.9] - 2026-12-07
+
+### Updated
+
+- **esdd** plugin bumped to 1.3.3 — show the user the full verification report, unaltered, whether a subagent or an inline review produced it
+
 ## [1.6.8] - 2026-12-01
 
 ### Updated
