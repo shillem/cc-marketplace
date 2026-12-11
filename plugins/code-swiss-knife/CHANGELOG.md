@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.0 (2026-12-11)
+
+### Added
+
+- `code-reviewer` has a `security` focus for untrusted input, authentication and authorization, sessions and tokens, insecure defaults and dependencies, and sensitive data exposure; `contract` no longer covers these
+
+### Changed
+
+- `code-reviewer` dispatches investigators the way the user asks for, such as a second-opinion skill, otherwise as subagents; it reports when the user's way fails and asks before substituting another
+- `code-reviewer` sends investigators one self-contained prompt with neutral target facts, read-only rules, and what to report, without skill paths, so a harness without the skill can use its own review method
+- `code-reviewer` splits a change into clusters when one investigator could not inspect it fully, instead of having investigators prioritize within an oversized assignment
+- `code-reviewer` keeps roles and focuses in `SKILL.md`, coordinator steps in `references/coordination.md`, and the investigation process with focus-named review cues in `references/investigation.md`
+- `code-reviewer` output starts with the assessment, discloses single-context reviews in the summary, and includes an optional `Suggestions` section for requested improvements
+
+### Removed
+
+- `code-reviewer` adversarial review mode and independent investigator role; ask for a second-opinion reviewer instead
+- `code-reviewer` report title and review mode field
+
 ## 1.5.0 (2026-12-01)
 
 ### Changed

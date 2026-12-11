@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.10] - 2026-12-11
+
+### Updated
+
+- **code-swiss-knife** plugin bumped to 1.6.0 — simplify `code-reviewer`: one review flow whose investigators run as subagents or through a user-named reviewer such as second-opinion, a self-contained investigator prompt, a new `security` focus, separate coordination and investigation references, and no adversarial mode
+
 ## [1.6.9] - 2026-12-07
 
 ### Updated
