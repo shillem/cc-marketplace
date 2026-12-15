@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1 (2026-12-15)
+
+### Changed
+
+- `code-reviewer` sends the investigator task exactly as written, filling its fields only with neutral facts
+- `code-reviewer` output renders the assessment as a plain line instead of a list item
+
 ## 1.6.0 (2026-12-11)
 
 ### Added
