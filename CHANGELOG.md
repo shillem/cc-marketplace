@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.1] - 2026-12-15
+
+### Updated
+
+- **code-swiss-knife** plugin bumped to 1.6.1 — `code-reviewer` sends the investigator task exactly as written, with only neutral facts in its fields, and renders the assessment as a plain line instead of a list item
+
 ## [1.7.0] - 2026-12-11
 
 ### Updated

@@ -34,7 +34,7 @@ Dispatch a fresh investigator for every review, even a small one: the way the us
 
 Split the change into clusters when it has separable file, subsystem, or execution-path parts, or when one investigator could not inspect it fully; dispatch them in parallel. Do not split solely by review focus. Build a top-level change map to form the clusters, but avoid preemptively hunting defects. Assign every changed file to one cluster, keep related implementation, tests, docs, configuration, generated artifacts, and migrations together where practical, and identify cross-cluster dependencies. When the user asks for several investigators on the same target, give each the same facts.
 
-Give investigators only neutral facts; never pass rationale, suspected defects, severities, or another investigator's findings. Use this task shape:
+Send this task exactly as written, filling its fields only with neutral facts:
 
 ```text
 Investigate this change for a code review coordinated by another agent. Report your findings back; the coordinator verifies them and issues the assessment.
@@ -78,7 +78,7 @@ Report only findings with a concrete failure mode, missing control, regression g
 Omit empty optional sections.
 
 ```markdown
-- **Assessment:** [Approve / Request Changes / Comment]
+**Assessment:** [Approve / Request Changes / Comment]
 
 [Target, base, scope or focus, and dominant risk or absence of defects.]
 
