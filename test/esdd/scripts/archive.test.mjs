@@ -1,7 +1,7 @@
 import { describe, test, expect } from "bun:test";
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
-import yaml from "../../../plugins/esdd/skills/esdd/scripts/vendor/js-yaml.mjs";
+import { load } from "../../../plugins/esdd/skills/esdd/scripts/vendor/js-yaml.mjs";
 import {
   CUSTOM_WORKFLOWS,
   createTmpDir,
@@ -78,7 +78,7 @@ describe("archive", () => {
     expect(json.domains).toContain("auth");
     expect(json.domains).toContain("billing");
 
-    const config = yaml.load(readFileSync(resolve(esddPath, "config.yaml"), "utf8"));
+    const config = load(readFileSync(resolve(esddPath, "config.yaml"), "utf8"));
     const auth = config.domains.find(d => d.name === "auth");
     const billing = config.domains.find(d => d.name === "billing");
     expect(auth.description).toBe("Authentication and authorization");
@@ -108,7 +108,7 @@ describe("archive", () => {
 
     expect(json.domains).toContain("auth");
 
-    const config = yaml.load(readFileSync(resolve(esddPath, "config.yaml"), "utf8"));
+    const config = load(readFileSync(resolve(esddPath, "config.yaml"), "utf8"));
     const auth = config.domains.find(d => d.name === "auth");
     expect(auth.description).toBe("Authentication and authorization");
   });

@@ -21,7 +21,7 @@ Create and plan a new change.
    - If error says change already exists, ask if user wants to resume it or choose another name. If the answer is resume, redirect to `continue` action by reading [continue.md](continue.md)
 
 4. **Generate artifacts:**
-   Follow the instructions in [plan-loop.md](shared-plan-loop.md).
+   Follow the instructions in [shared-plan-loop.md](shared-plan-loop.md).
 
 5. **Show final status.**
    After completing all artifacts, summarize:

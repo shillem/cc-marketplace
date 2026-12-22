@@ -1,7 +1,7 @@
 import { describe, test, expect } from "bun:test";
 import { existsSync, readFileSync } from "fs";
 import { resolve } from "path";
-import yaml from "../../../plugins/esdd/skills/esdd/scripts/vendor/js-yaml.mjs";
+import { load } from "../../../plugins/esdd/skills/esdd/scripts/vendor/js-yaml.mjs";
 import { CUSTOM_WORKFLOWS, createTmpDir, initFixture, run, writeFixture } from "./helpers.mjs";
 
 describe("new", () => {
@@ -14,7 +14,7 @@ describe("new", () => {
     expect(exitCode).toBe(0);
     expect(json.name).toBe("add-auth");
     expect(json.plan).toBeDefined();
-    expect(json.plan.workflow).toEqual(["proposal", "specs", "design", "tasks"]);
+    expect(json.plan.workflow).toEqual(["s-proposal", "s-specs", "s-design", "g-tasks"]);
     expect(existsSync(resolve(esddPath, "changes/add-auth"))).toBe(true);
   });
 
@@ -65,10 +65,10 @@ describe("new", () => {
     const { json } = await run("new", ["my-change"], { esddPath });
 
     const artifacts = json.plan.artifacts;
-    expect(artifacts.proposal.status).toBe("pending");
-    expect(artifacts.specs.status).toBe("blocked");
-    expect(artifacts.design.status).toBe("blocked");
-    expect(artifacts.tasks.status).toBe("blocked");
+    expect(artifacts["s-proposal"].status).toBe("pending");
+    expect(artifacts["s-specs"].status).toBe("blocked");
+    expect(artifacts["s-design"].status).toBe("blocked");
+    expect(artifacts["g-tasks"].status).toBe("blocked");
   });
 
   test("--workflow creates change with specified workflow", async () => {
@@ -81,9 +81,9 @@ describe("new", () => {
 
     expect(exitCode).toBe(0);
     expect(json.name).toBe("quick-fix");
-    expect(json.plan.workflow).toEqual(["proposal", "tasks"]);
-    expect(json.plan.artifacts.proposal.status).toBe("pending");
-    expect(json.plan.artifacts.tasks.status).toBe("blocked");
+    expect(json.plan.workflow).toEqual(["s-proposal", "g-tasks"]);
+    expect(json.plan.artifacts["s-proposal"].status).toBe("pending");
+    expect(json.plan.artifacts["g-tasks"].status).toBe("blocked");
   });
 
   test("--workflow writes change.yaml with workflow", async () => {
@@ -92,7 +92,7 @@ describe("new", () => {
 
     await run("new", ["quick-fix", "--workflow", "spec-local"], { esddPath });
 
-    const changeConfig = yaml.load(
+    const changeConfig = load(
       readFileSync(resolve(esddPath, "changes/quick-fix/change.yaml"), "utf8")
     );
     expect(changeConfig.workflow).toBe("spec-local");
@@ -104,7 +104,7 @@ describe("new", () => {
 
     await run("new", ["my-change"], { esddPath });
 
-    const changeConfig = yaml.load(
+    const changeConfig = load(
       readFileSync(resolve(esddPath, "changes/my-change/change.yaml"), "utf8")
     );
     expect(changeConfig.workflow).toBe("spec-global");
@@ -133,6 +133,6 @@ describe("new", () => {
 
     expect(exitCode).toBe(0);
     expect(json.name).toBe("my-change");
-    expect(json.plan.workflow).toEqual(["proposal", "tasks"]);
+    expect(json.plan.workflow).toEqual(["s-proposal", "g-tasks"]);
   });
 });

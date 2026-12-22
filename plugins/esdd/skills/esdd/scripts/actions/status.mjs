@@ -1,27 +1,21 @@
-import { relative } from "path";
-import { changePath, output, outputError } from "../lib/fs-utils.mjs";
+import { PHASE_OPTIONS, lastPhase, parse } from "../lib/args.mjs";
 import { Config } from "../lib/config.mjs";
+import { CliError } from "../lib/errors.mjs";
+import { changePath, fromCwd, output } from "../lib/fs-utils.mjs";
 import { computeChange } from "../lib/status.mjs";
-import { parsePhases } from "../lib/init.mjs";
 
 export function run(args) {
-  const changeName = args.find(a => !a.startsWith("--")) || null;
+  const { positionals, values } = parse(args, PHASE_OPTIONS);
+  const [changeName] = positionals;
 
   if (!changeName) {
-    outputError("Usage: cli.mjs status <name> [--plan|--apply|--archive]");
-    process.exit(1);
+    throw new CliError("Usage: cli.mjs status <name> [--plan|--apply|--archive]");
   }
 
-  const config = new Config();
-  const schema = config.schema({ changeName });
-  const entry = computeChange(changeName, schema, parsePhases(args));
+  const schema = new Config().changeSchema(changeName);
 
-  if (entry.error) {
-    output(entry);
-    process.exit(1);
-  }
-
-  entry.path = relative(process.cwd(), changePath(changeName));
-
-  output(entry);
+  output({
+    ...computeChange(changeName, schema, lastPhase(values)),
+    path: fromCwd(changePath(changeName))
+  });
 }

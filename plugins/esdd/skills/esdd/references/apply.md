@@ -39,6 +39,7 @@
    c. **Evaluate the result:** Review what was completed and any reported blockers, then run `node <skill-dir>/scripts/cli.mjs status "<name>" --apply` to check the group's status.
    - **Done:** continue.
    - **Blocker:** report the evidence, completed tasks, and remaining tasks to the user, then wait for guidance. If the plan needs to change, follow “Changes of direction”.
+   - **Gap reported:** present it to the user with a recommendation before starting a group it affects. If they agree, follow “Changes of direction”.
    - **Incomplete without a concrete blocker**: inspect any partial edits and continue the same group from its remaining tasks without redoing completed tasks. Do not advance to another group. If you cannot make further progress, report what remains and why, then wait for guidance.
 
    d. **Between groups** (unless `--fast`):

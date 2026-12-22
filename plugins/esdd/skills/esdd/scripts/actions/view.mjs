@@ -1,47 +1,32 @@
-import { relative, resolve } from "path";
-import { esddPath, listDirs, output } from "../lib/fs-utils.mjs";
+import { resolve } from "path";
 import { Config } from "../lib/config.mjs";
-import { computeChange } from "../lib/status.mjs";
+import { esddPath, fromCwd, listDirs, output } from "../lib/fs-utils.mjs";
+import { summarizeChange } from "../lib/status.mjs";
 
 export function run() {
   const config = new Config();
-  const defaultSchema = config.schema();
-  const changesDir = resolve(esddPath(), "changes");
-  const archiveDir = resolve(esddPath(), "archive");
+  const { workflow, phases } = config.schema();
 
   output({
-    path: relative(process.cwd(), esddPath()),
+    path: fromCwd(esddPath()),
     workflows: config.workflows.map(w => w.name).join(", "),
-    defaultWorkflow: `${defaultSchema.workflow} = ${outputPhases(defaultSchema.phases)}`,
+    defaultWorkflow: `${workflow} = ${outputPhases(phases)}`,
     domains: config.domains.map(d => d.name).join(", "),
-    activeChanges: listDirs(changesDir).map(name => buildEntry(config, name)),
-    archivedChangesCount: listDirs(archiveDir).length
+    activeChanges: listDirs(resolve(esddPath(), "changes")).map(name => buildEntry(config, name)),
+    archivedChangesCount: listDirs(resolve(esddPath(), "archive")).length
   });
 }
 
 function buildEntry(config, changeName) {
-  const changeSchema = config.schema({ changeName });
-  const entry = computeChange(changeName, changeSchema, [], { trackLastModified: true });
+  const { entry, workflow } = summarizeChange(config, changeName);
 
-  if (entry.error || !entry.plan) return entry;
+  if (entry.error) return entry;
 
-  entry.workflow = changeSchema.workflow;
-
-  const artifacts = {};
-
-  for (const id of entry.plan.workflow) {
-    artifacts[id] = entry.plan.artifacts[id].status;
-  }
-  entry.plan = { ...entry.plan, artifacts };
-
-  if (entry.plan.lastModified) {
-    entry.plan.lastModified = relativeTime(entry.plan.lastModified);
-  }
-  if (entry.apply?.lastModified) {
-    entry.apply.lastModified = relativeTime(entry.apply.lastModified);
+  for (const phase of [entry.plan, entry.apply]) {
+    phase.lastModified = relativeTime(phase.lastModified);
   }
 
-  return entry;
+  return { ...entry, workflow };
 }
 
 function outputPhases(values) {

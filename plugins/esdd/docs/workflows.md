@@ -1,10 +1,28 @@
 # Workflows
 
-A workflow defines which artifacts are produced during planning, implementation, and archiving. ESDD ships with two built-in workflows, and you can define custom ones in your project's `config.yaml`.
+A workflow defines which artifacts are produced during planning, implementation, and archiving. ESDD ships with three built-in workflows, and you can define custom ones in your project's `config.yaml`.
 
-## The Planning Chain
+## Planning Chains
 
-Both built-in workflows plan through the same chain:
+### Contract chain
+
+The default `contract` workflow plans through:
+
+```
+plan → contracts → tasks
+```
+
+| Artifact  | Responsibility                                 | Reads           |
+| --------- | ---------------------------------------------- | --------------- |
+| plan      | Why, scope and approach                        | The request     |
+| contracts | What must hold, why, and what tests must prove | plan            |
+| tasks     | Implementation steps, including the tests      | plan, contracts |
+
+The plan comes first because the right test level depends on the approach. The review after contracts covers both documents.
+
+### Spec chain
+
+`spec-global` and `spec-local` plan through:
 
 ```
 proposal → specs → design → tasks
@@ -23,7 +41,22 @@ Scope comes first so specs know which domains to cover. Specs come before design
 
 ## Built-in Workflows
 
-### spec-global (default)
+### contract (default)
+
+```
+Plan:    plan → contracts → tasks
+Apply:   tasks (group by group)
+Archive: (no merge)
+```
+
+Contracts guide the tests written for the change. After archiving, the tests preserve the behavior and the contracts remain only as a record of what was agreed and why.
+
+**Choose contract when:**
+
+- Tests are, or should become, the lasting record of how the system behaves
+- You don't want to maintain a separate description of the system
+
+### spec-global
 
 ```
 Plan:    proposal → specs → design → tasks
@@ -63,32 +96,32 @@ You can define custom workflows in your project's `.ai/esdd/config.yaml`. A work
 workflows:
   my-workflow:
     plan:
-      - proposal
-      - tasks
+      - s-proposal
+      - g-tasks
     apply:
-      - tasks
+      - g-tasks
 ```
 
-Custom workflows can use any combination of the built-in artifact types (`proposal`, `specs`, `design`, `tasks`) and artifacts you define. A workflow that includes specs needs an artifact before them with a `Domains` section. To merge specs into domain knowledge, add an `archive` section:
+Custom workflows can use any combination of the built-in artifact types (`c-plan`, `c-contracts`, `s-proposal`, `s-specs`, `s-design`, `g-tasks`) and artifacts you define. A workflow that includes specs needs an artifact before them with a `Domains` section. To merge specs into domain knowledge, add an `archive` section:
 
 ```yaml
 workflows:
   my-workflow:
     plan:
-      - proposal
-      - specs
-      - tasks
+      - s-proposal
+      - s-specs
+      - g-tasks
     apply:
-      - tasks
+      - g-tasks
     archive:
-      - specs
+      - s-specs
 ```
 
 Without an `archive` section, specs stay with the archived change, as in `spec-local`.
 
 ## Choosing a Workflow
 
-Ask whether this change's specs should become part of the maintained domain specs. If yes, use `spec-global`; if not, use `spec-local`.
+Use `contract` unless you need written specs, and for any change that leaves every domain's requirements as they are. Otherwise, use `spec-global` to merge them into maintained domain specs, or `spec-local` to keep them with the change.
 
 You can set a project default during `init` and override per-change with `--workflow`:
 

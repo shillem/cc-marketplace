@@ -33,39 +33,21 @@ describe("init", () => {
     expect(names).toContain("spec-local");
   });
 
+  test("--survey identifies the default workflow", async () => {
+    const { json } = await run("init", ["--survey"], { esddPath: createTmpDir() });
+
+    expect(json.defaultWorkflow).toBe("contract");
+  });
+
   test("--create initializes esdd with default workflow", async () => {
     const esddPath = createTmpDir();
-    const { json, exitCode } = await run("init", ["--create", "--workflow", "spec-global"], {
-      esddPath
-    });
+    const { json, exitCode } = await run("init", ["--create"], { esddPath });
 
     expect(exitCode).toBe(0);
-    expect(json.workflow).toBe("spec-global");
+    expect(json.workflow).toBe("contract");
     expect(existsSync(resolve(esddPath, "config.yaml"))).toBe(true);
     expect(existsSync(resolve(esddPath, "changes"))).toBe(true);
     expect(existsSync(resolve(esddPath, "archive"))).toBe(true);
-    expect(existsSync(resolve(esddPath, "domains"))).toBe(true);
-  });
-
-  test("--create with domains records them in config", async () => {
-    const esddPath = createTmpDir();
-    const { json, exitCode } = await run(
-      "init",
-      [
-        "--create",
-        "--workflow",
-        "spec-global",
-        "--domain",
-        "auth:Authentication",
-        "--domain",
-        "billing:Payments"
-      ],
-      { esddPath }
-    );
-
-    expect(exitCode).toBe(0);
-    expect(json.domains).toBe("auth, billing");
-    expect(existsSync(resolve(esddPath, "domains"))).toBe(true);
   });
 
   test("--create fails when already initialized", async () => {

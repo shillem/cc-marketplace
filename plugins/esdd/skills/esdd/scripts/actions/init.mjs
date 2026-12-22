@@ -1,77 +1,44 @@
-import { relative, resolve } from "path";
-import { esddPath, exists, ensureDir, writeYaml, output, outputError } from "../lib/fs-utils.mjs";
-import { Config, getConfigPath } from "../lib/config.mjs";
-import { parseDomain } from "../lib/init.mjs";
+import { resolve } from "path";
+import { parse } from "../lib/args.mjs";
+import { Config, configPath } from "../lib/config.mjs";
+import { CliError } from "../lib/errors.mjs";
+import { ensureDir, esddPath, exists, fromCwd, output, writeYaml } from "../lib/fs-utils.mjs";
 
 export function run(args) {
-  if (args.includes("--status")) {
-    const initialized = exists(getConfigPath());
+  const { values } = parse(args, {
+    status: { type: "boolean" },
+    survey: { type: "boolean" },
+    create: { type: "boolean" },
+    workflow: { type: "string" }
+  });
 
-    output({ initialized });
+  if (values.status) {
+    output({ initialized: exists(configPath()) });
+  } else if (values.survey) {
+    const { defaultWorkflow, workflows } = new Config();
+    output({ defaultWorkflow, workflows });
+  } else if (values.create) {
+    create(values.workflow);
+  } else {
+    throw new CliError("Usage: cli.mjs init --status | --survey | --create [--workflow <name>]");
+  }
+}
 
-    process.exit(0);
+function create(requestedWorkflow) {
+  const config = new Config();
+
+  if (config.initialized) {
+    throw new CliError("ESDD is already initialized");
   }
 
-  if (args.includes("--survey")) {
-    const config = new Config();
-    output({ workflows: config.workflows });
-    process.exit(0);
+  const workflow = requestedWorkflow ?? config.defaultWorkflow;
+  config.requireWorkflow(workflow);
+
+  writeYaml(configPath(), { workflow });
+
+  for (const dir of ["archive", "changes", "templates"]) {
+    ensureDir(resolve(esddPath(), dir));
   }
 
-  if (args.includes("--create")) {
-    if (exists(getConfigPath())) {
-      outputError("ESDD is already initialized");
-      process.exit(1);
-    }
-
-    const config = new Config();
-
-    const domains = [];
-    let workflow = null;
-
-    for (let i = 0; i < args.length; i++) {
-      if (args[i] === "--domain" && args[i + 1]) {
-        domains.push(parseDomain(args[i + 1]));
-        i++;
-      }
-
-      if (args[i] === "--workflow" && args[i + 1]) {
-        workflow = args[i + 1];
-        i++;
-      }
-    }
-
-    const names = config.workflows.map(w => w.name);
-
-    if (workflow) {
-      if (!names.includes(workflow)) {
-        outputError(`Unknown workflow '${workflow}'. Available: ${names.join(", ")}`);
-        process.exit(1);
-      }
-    } else {
-      workflow = names[0];
-    }
-
-    const root = esddPath();
-    ensureDir(root);
-    writeYaml(getConfigPath(), { workflow, domains });
-
-    for (const dir of ["archive", "changes", "domains", "templates"]) {
-      ensureDir(resolve(root, dir));
-    }
-
-    const cwd = process.cwd();
-
-    output({
-      domains: domains.map(d => d.name).join(", "),
-      path: relative(cwd, esddPath()),
-      workflow
-    });
-    process.exit(0);
-  }
-
-  outputError(
-    'Usage: cli.mjs init --status | --survey | --create --workflow <name> [--domain "name:description"]...'
-  );
-  process.exit(1);
+  output({ path: fromCwd(esddPath()), workflow });
 }

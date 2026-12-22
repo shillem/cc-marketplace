@@ -1,189 +1,102 @@
-import { resolve } from "path";
-import {
-  artifactPath,
-  changePath,
-  exists,
-  isMultiFileOutput,
-  listOutputFiles,
-  mtime,
-  mtimeOrNull,
-  multiFileOutputPrefix,
-  multiFileOutputSuffix,
-  readText
-} from "./fs-utils.mjs";
+import { statSync } from "fs";
+import { relative } from "path";
+import { artifactFiles, artifactPath, changePath, exists, readText } from "./fs-utils.mjs";
+import { CliError } from "./errors.mjs";
 import { parseTasks } from "./tasks.mjs";
 
-export function computeChange(changeName, schema, phases, options) {
+export function computeChange(changeName, schema, lastPhase = "archive") {
+  const { plan, apply, archive } = schema.phases;
+  const tasks = new Map();
+
+  for (const id of apply) {
+    const path = artifactPath(changeName, schema.artifacts[id].output);
+    if (exists(path)) tasks.set(id, parseTasks(readText(path)));
+  }
+
   const entry = { name: changeName };
 
-  if (phases.length === 0 || phases.includes("archive")) {
-    entry.archive = computeArchiveStatus(schema);
+  if (lastPhase === "archive") {
+    entry.archive = { workflow: archive };
   }
 
-  if (phases.length === 0 || phases.includes("apply") || entry.archive) {
-    entry.apply = computeApplyStatus(changeName, schema, options);
+  if (lastPhase !== "plan") {
+    entry.apply = { workflow: apply, artifacts: applyStatus(apply, tasks) };
   }
 
-  if (phases.length === 0 || phases.includes("plan") || entry.apply) {
-    entry.plan = computePlanStatus(changeName, schema, options);
-  }
+  entry.plan = { workflow: plan, artifacts: planStatus(changeName, schema, tasks) };
 
   return entry;
 }
 
-function computeApplyStatus(changeName, schema, { trackLastModified = false } = {}) {
-  const { phases } = schema;
-  const apply = phases.apply || [];
+// Status for overviews of several changes. A change that cannot be read is reported in its own entry.
+export function summarizeChange(config, changeName, lastPhase) {
+  try {
+    const schema = config.changeSchema(changeName);
+    const entry = computeChange(changeName, schema, lastPhase);
+
+    for (const [id, { status }] of Object.entries(entry.plan.artifacts)) {
+      entry.plan.artifacts[id] = status;
+    }
+
+    for (const phase of [entry.plan, entry.apply]) {
+      if (phase) phase.lastModified = lastModified(changeName, schema, phase.workflow);
+    }
+
+    return { entry, workflow: schema.workflow };
+  } catch (err) {
+    if (!(err instanceof CliError)) throw err;
+    return { entry: { name: changeName, error: err.message } };
+  }
+}
+
+function applyStatus(ids, tasks) {
   const artifacts = {};
-  let lastModified = new Date(0);
 
-  for (const id of apply) {
-    const art = schema.artifacts[id];
-    const artPath = artifactPath(changeName, art.output);
-
-    if (!exists(artPath)) {
-      artifacts[id] = { status: "pending", groups: [] };
-      continue;
-    }
-
-    if (trackLastModified) {
-      const mt = mtime(artPath);
-      if (mt > lastModified) lastModified = mt;
-    }
-
-    const { groups } = parseTasks(readText(artPath));
-
-    const groupSummaries = groups.map((g, i) => ({
-      id: i + 1,
-      name: g.group,
-      status: g.items.every(item => item.status === "complete") ? "done" : "pending"
-    }));
-
-    const allDone = groupSummaries.length > 0 && groupSummaries.every(g => g.status === "done");
+  for (const id of ids) {
+    const { groups, errors } = tasks.get(id) ?? { groups: [], errors: [] };
+    const done = groups.length > 0 && errors.length === 0 && groups.every(g => g.done);
 
     artifacts[id] = {
-      status: allDone ? "done" : "pending",
-      groups: groupSummaries
+      status: done ? "done" : "pending",
+      groups: groups.map((g, i) => ({
+        id: i + 1,
+        name: g.name,
+        status: g.done ? "done" : "pending"
+      }))
     };
   }
 
-  const result = { workflow: apply, artifacts };
-  if (trackLastModified) result.lastModified = lastModified.toISOString();
-  return result;
+  return artifacts;
 }
 
-function computeArchiveStatus(schema) {
-  return { workflow: schema.phases.archive || [] };
-}
-
-function computePlanStatus(changeName, schema, { trackLastModified = false } = {}) {
-  const { phases } = schema;
-  const plan = phases.plan || [];
-  const applySet = new Set(phases.apply);
+function planStatus(changeName, schema, tasks) {
   const artifacts = {};
-  const existsCache = {};
-  const outputFilesCache = {};
-  let lastModified = new Date(0);
+  let dependenciesExist = true;
 
-  for (let i = 0; i < plan.length; i++) {
-    const id = plan[i];
-    const output = schema.artifacts[id].output;
-    const isMulti = isMultiFileOutput(output);
-    const isApplyArt = applySet.has(id);
+  for (const id of schema.phases.plan) {
+    const files = artifactFiles(changeName, schema.artifacts[id].output);
 
-    let hasArtifact;
-
-    if (isMulti) {
-      const artDir = artifactPath(changeName, output);
-      const files = (outputFilesCache[id] ??= listOutputFiles(
-        artDir,
-        multiFileOutputSuffix(output)
-      ));
-      hasArtifact = existsCache[id] = files.length > 0;
-      if (trackLastModified && hasArtifact) {
-        for (const f of files) {
-          const mt = mtime(f.path);
-          if (mt > lastModified) lastModified = mt;
-        }
-      }
-    } else {
-      const artPath = resolve(changePath(changeName), output);
-      if (trackLastModified && existsCache[id] == null) {
-        const mt = mtimeOrNull(artPath);
-        hasArtifact = existsCache[id] = mt !== null;
-        if (mt && mt > lastModified) lastModified = mt;
-      } else {
-        hasArtifact = existsCache[id] ??= exists(artPath);
-      }
+    if (files.length === 0) {
+      artifacts[id] = { status: dependenciesExist ? "pending" : "blocked" };
+      dependenciesExist = false;
+      continue;
     }
 
-    let taskProgress = { total: 0, complete: 0 };
+    const errors = tasks.get(id)?.errors ?? [];
 
-    if (isApplyArt && hasArtifact && !isMulti) {
-      taskProgress = parseTasks(readText(resolve(changePath(changeName), output))).progress;
-    }
-
-    let status;
-    let details;
-
-    if (hasArtifact) {
-      details = validateArtifact({
-        output,
-        outputFiles: isMulti ? outputFilesCache[id] : null,
-        isApplyArtifact: isApplyArt,
-        taskProgress
-      });
-
-      status = details.some(d => d.errors.length > 0) ? "invalid" : "ready";
-    } else {
-      const depsComplete = plan.slice(0, i).every(depId => {
-        if (existsCache[depId] != null) return existsCache[depId];
-        const depOutput = schema.artifacts[depId].output;
-        const depExists = isMultiFileOutput(depOutput)
-          ? (outputFilesCache[depId] ??= listOutputFiles(
-              artifactPath(changeName, depOutput),
-              multiFileOutputSuffix(depOutput)
-            )).length > 0
-          : exists(resolve(changePath(changeName), depOutput));
-        existsCache[depId] = depExists;
-        return depExists;
-      });
-
-      status = depsComplete ? "pending" : "blocked";
-    }
-
-    const entry = { status };
-
-    if (details) entry.details = details;
-
-    artifacts[id] = entry;
+    artifacts[id] = {
+      status: errors.length > 0 ? "invalid" : "ready",
+      details: files.map(f => ({ path: relative(changePath(changeName), f.path), errors }))
+    };
   }
 
-  const result = { workflow: plan, artifacts };
-  if (trackLastModified) result.lastModified = lastModified.toISOString();
-  return result;
+  return artifacts;
 }
 
-function validateArtifact({ output, outputFiles, isApplyArtifact, taskProgress }) {
-  if (isMultiFileOutput(output)) {
-    const prefix = multiFileOutputPrefix(output);
-    if (outputFiles.length === 0) {
-      return [{ path: prefix, errors: ["No files found"] }];
-    }
-    const suffix = multiFileOutputSuffix(output);
-    return outputFiles.map(f => {
-      const relPath = `${prefix}${f.name}${suffix}`;
-      return { path: relPath, errors: [] };
-    });
-  }
+function lastModified(changeName, schema, ids) {
+  const times = ids
+    .flatMap(id => artifactFiles(changeName, schema.artifacts[id].output))
+    .map(file => statSync(file.path).mtimeMs);
 
-  const errors = [];
-
-  if (isApplyArtifact) {
-    if (taskProgress.total === 0) {
-      errors.push("No checkbox tasks found (expected `- [ ]` format)");
-    }
-  }
-
-  return [{ path: output, errors }];
+  return new Date(Math.max(0, ...times)).toISOString();
 }

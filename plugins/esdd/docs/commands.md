@@ -20,45 +20,18 @@ Initialize ESDD for the current project.
 
 Surveys the project and walks you through setup:
 
-1. Presents available workflows and asks you to choose a default
-2. Asks you to define domains — named areas of your project (e.g., `auth`, `billing`)
-3. Creates the `.ai/esdd/` directory structure
+1. Presents available workflows, with `contract` marked as the default, and asks you to choose one for the project
+2. Creates the `.ai/esdd/` directory structure
 
 **What gets created:**
 
 ```
 .ai/esdd/
-  config.yaml         # Project workflow and domain definitions
+  config.yaml         # Project workflow
   changes/            # Active changes
   archive/            # Completed changes
   templates/          # (Optional) Project-specific artifact templates
-  domains/            # One <domain>.md file per domain (created via document or archive)
 ```
-
-## document
-
-Document domains directly from existing code, creating or updating domain spec files without going through a full change workflow.
-
-```text
-/esdd document --domain <name>[:<description>] [--domain ...] --scan <glob>
-```
-
-Scans your codebase and produces domain spec files at `.ai/esdd/domains/`. Use this to bootstrap domain knowledge from an existing project or to update domain specs independently of a change.
-
-**Flags:**
-
-| Flag                              | Effect                                                |
-| --------------------------------- | ----------------------------------------------------- |
-| `--domain <name>[:<description>]` | Domain to document (required, repeatable)             |
-| `--scan <glob>`                   | Shared glob pattern to scope the code scan (required) |
-
-`--scan` is required and is shared by all requested domains. For each domain, ESDD explores the scoped files based on the domain name and description when provided. Domains without descriptions have one inferred from the relevant code found in that scope.
-
-**What happens:**
-
-1. For each domain, explores the specified scope and resolves a description if needed from the relevant code
-2. Produces a domain spec file at `.ai/esdd/domains/<name>.md` using the domain template
-3. Registers the domain in `config.yaml`, reusing the resolved description
 
 ## explore
 
@@ -92,7 +65,7 @@ Create and plan a new change.
 
 If no change name is provided, ESDD derives one from the description you give when asked what you want to build (e.g., "Add user authentication" becomes `add-user-authentication`). The optional `change-name` only controls the change folder name — ESDD still asks for a description before planning.
 
-Walks through the plan phase artifacts sequentially. For artifacts marked as review points (proposal, design), ESDD surfaces key decisions and asks for your input before moving on.
+Walks through the plan phase artifacts sequentially. For artifacts marked as review points (contracts, proposal, design), ESDD surfaces key decisions and asks for your input before moving on. Each review also covers the artifacts written since the last one, so the plan is reviewed with the contracts, and specs with the design.
 
 **Flags:**
 
@@ -104,7 +77,7 @@ Walks through the plan phase artifacts sequentially. For artifacts marked as rev
 **What happens:**
 
 1. Creates a change directory under `.ai/esdd/changes/<change-name>/`
-2. Generates each plan artifact in order (proposal → specs → design → tasks, varies by workflow)
+2. Generates each plan artifact in order (plan → contracts → tasks by default, varies by workflow)
 3. For review artifacts: presents key decisions and asks for confirmation
 4. Shows final status with artifact summaries
 
@@ -173,13 +146,13 @@ Verify that the implementation matches the planned intent.
 Runs after `apply` to check coherence and correctness:
 
 - **Coherence** — Do the artifacts agree with each other and stay within what their instructions allow? Is leftover code or tests removed, and does new code follow project patterns?
-- **Correctness** — Are requirements actually implemented? Is test coverage adequate?
+- **Correctness** — Are requirements actually implemented? Does each acceptance case have a test that passes and would fail if the behavior broke, or the evidence its artifact calls for? Checks that need a person are listed for you to confirm.
 
 Outputs issues by priority (**CRITICAL**, **MAJOR**, **MINOR**), or states that none were found. Each issue ends with a recommendation stating whether to update artifacts, implementation or both, with file/line references and, when another fix is plausible, why the recommended one is preferable. ESDD waits for you to accept the recommendations or name the issues to handle differently, revising artifacts first when both need changing. Approved code corrections are tested in the session without another `apply`; status and verification are checked again afterward.
 
 ## archive
 
-Archive a completed change and merge domain knowledge.
+Archive a completed change and, in `spec-global`, merge domain knowledge.
 
 ```
 /esdd archive [change-name] [--skip-verify]
@@ -187,9 +160,9 @@ Archive a completed change and merge domain knowledge.
 
 Runs verification unless skipped. Discrepancies follow the same recommendations and rechecks as `verify`, with the additional option to archive anyway. Then it:
 
-1. Merges delta specs into accumulated domain specifications
+1. Merges delta specs into accumulated domain specifications (`spec-global` only)
 2. Moves the change from `changes/` to `archive/` with a date prefix (e.g., `archive/2026-04-02-add-user-auth/`)
-3. Updates `config.yaml` with any new domains discovered from spec descriptions
+3. Updates `config.yaml` with any new domains discovered from spec descriptions (`spec-global` only)
 
 **Flags:**
 
@@ -209,7 +182,7 @@ Display a project status dashboard.
 
 Shows:
 
-- **Setup** — ESDD path, configured domains, default workflow
+- **Setup** — ESDD path, domains if any, default workflow
 - **Active changes** — Table with change name, workflow, plan completion + last modified, apply completion + last modified
 - **Archived changes** — Count of completed changes
 

@@ -1,173 +1,117 @@
-import { relative, resolve } from "path";
 import {
+  artifactFiles,
   artifactPath,
+  domainPath,
   domainsPath,
   exists,
+  fromCwd,
   isMultiFileOutput,
-  listOutputFiles,
-  multiFileOutputSuffix,
   readText
 } from "./fs-utils.mjs";
+import { CliError } from "./errors.mjs";
 import { parseTasks } from "./tasks.mjs";
 
-export function buildArchiveInstructions(config, changeName, artifactId) {
-  const {
-    artifacts,
-    phases: { archive }
-  } = config.schema({ changeName });
+export function buildPlanInstructions(config, changeName, artifactId) {
+  const { phases, artifacts } = config.changeSchema(changeName);
 
-  if (!archive || !archive.includes(artifactId)) {
-    return { error: `Artifact '${artifactId}' is not in the archive phase` };
+  if (!phases.plan.includes(artifactId)) {
+    throw new CliError(`Artifact '${artifactId}' not found in plan phase`);
   }
 
-  const art = artifacts[artifactId];
-  const cwd = process.cwd();
-  const multiFile = isMultiFileOutput(art.output);
+  const { output, plan } = artifacts[artifactId];
 
-  if (!multiFile) {
-    return {
-      instruction: art.archive.instruction
-        .replace("{{DELTAS}}", `- ${relative(cwd, artifactPath(changeName, art.output))}`)
-        .replace("{{DOMAINS}}", `- ${relative(cwd, domainsPath())}`)
-    };
-  }
-
-  const suffix = multiFileOutputSuffix(art.output);
-  const deltaFiles = listOutputFiles(artifactPath(changeName, art.output), suffix);
-
-  if (deltaFiles.length === 0) {
-    return { instruction: null };
-  }
-
-  let instruction = art.archive.instruction;
-
-  if (instruction.includes("{{DELTAS}}")) {
-    const lines = deltaFiles.map(df => `- [${df.name}](${relative(cwd, df.path)})`);
-
-    instruction = instruction.replace("{{DELTAS}}", lines.join("\n"));
-  }
-
-  instruction = replaceDomains(
-    instruction,
-    deltaFiles.map(df => {
-      const domain = config.domains.find(dd => df.name === dd.name);
-      return {
-        name: df.name,
-        description: domain ? domain.description : "",
-        path: resolve(domainsPath(), df.name + ".md")
-      };
-    }),
-    cwd
-  );
-
-  return { instruction };
+  return {
+    review: plan.review,
+    templatePath: plan.templatePath,
+    instruction: fill(plan.instruction, "DOMAINS", formatDomains(config.domains)),
+    outputPath: fromCwd(artifactPath(changeName, output)),
+    dependencies: dependencyPaths(
+      changeName,
+      artifacts,
+      phases.plan.slice(0, phases.plan.indexOf(artifactId))
+    )
+  };
 }
 
 export function buildApplyInstructions(config, changeName, artifactId, groupId) {
-  const { phases, artifacts } = config.schema({ changeName });
+  const { phases, artifacts } = config.changeSchema(changeName);
 
-  if (!phases.apply || !phases.apply.includes(artifactId)) {
-    return { error: `Artifact '${artifactId}' is not in the apply phase` };
+  if (!phases.apply.includes(artifactId)) {
+    throw new CliError(`Artifact '${artifactId}' is not in the apply phase`);
   }
 
-  const art = artifacts[artifactId];
-  const artPath = artifactPath(changeName, art.output);
+  const { output, apply } = artifacts[artifactId];
+  const path = artifactPath(changeName, output);
 
-  if (!exists(artPath)) {
-    return { error: `${art.output} not found` };
+  if (!exists(path)) {
+    throw new CliError(`${output} not found`);
   }
 
-  const applySet = new Set(phases.apply);
-  const depIds = phases.plan.filter(id => !applySet.has(id));
-  const dependencies = collectDependencyFiles(changeName, artifacts, depIds);
+  const { groups } = parseTasks(readText(path));
+  const group = groups[groupId - 1];
 
-  const { groups } = parseTasks(readText(artPath));
-  const groupIndex = groupId - 1;
-  if (groupIndex < 0 || groupIndex >= groups.length) {
-    return { error: `Group id ${groupId} out of range (1-${groups.length})` };
-  }
-
-  let instruction = art.apply.instruction;
-
-  if (instruction.includes("{{TASK_GROUP}}")) {
-    instruction = instruction.replace("{{TASK_GROUP}}", groups[groupIndex].group);
+  if (!group) {
+    throw new CliError(`Group id ${groupId} out of range (1-${groups.length})`);
   }
 
   return {
-    instruction,
-    outputPath: relative(process.cwd(), artPath),
-    dependencies
+    instruction: fill(apply.instruction, "TASK_GROUP", group.name),
+    outputPath: fromCwd(path),
+    dependencies: dependencyPaths(
+      changeName,
+      artifacts,
+      phases.plan.filter(id => !phases.apply.includes(id))
+    )
   };
 }
 
-export function buildPlanInstructions(config, changeName, artifactId) {
-  const {
-    phases: { plan },
-    artifacts
-  } = config.schema({ changeName });
-  const artifactIndex = plan.indexOf(artifactId);
+export function buildArchiveInstructions(config, changeName, artifactId) {
+  const { phases, artifacts } = config.changeSchema(changeName);
 
-  if (artifactIndex === -1) {
-    return { error: `Artifact '${artifactId}' not found in plan phase` };
+  if (!phases.archive.includes(artifactId)) {
+    throw new CliError(`Artifact '${artifactId}' is not in the archive phase`);
   }
 
-  const art = artifacts[artifactId];
+  const { output, archive } = artifacts[artifactId];
 
-  return {
-    review: art.plan.review,
-    templatePath: art.plan.template,
-    instruction: replaceDomains(
-      art.plan.instruction,
-      config.domains.map(d => ({
-        name: d.name,
-        description: d.description,
-        path: resolve(domainsPath(), d.name + ".md")
-      })),
-      process.cwd()
-    ),
-    outputPath: relative(process.cwd(), artifactPath(changeName, art.output)),
-    dependencies: collectDependencyFiles(changeName, artifacts, plan.slice(0, artifactIndex))
-  };
+  if (!isMultiFileOutput(output)) {
+    const deltas = `- ${fromCwd(artifactPath(changeName, output))}`;
+    const domains = `- ${fromCwd(domainsPath())}`;
+
+    return { instruction: fill(fill(archive.instruction, "DELTAS", deltas), "DOMAINS", domains) };
+  }
+
+  const files = artifactFiles(changeName, output);
+
+  if (files.length === 0) return { instruction: null };
+
+  const deltas = files.map(f => `- [${f.name}](${fromCwd(f.path)})`).join("\n");
+  const domains = formatDomains(
+    files.map(f => config.domains.find(d => d.name === f.name) ?? { name: f.name })
+  );
+
+  return { instruction: fill(fill(archive.instruction, "DELTAS", deltas), "DOMAINS", domains) };
 }
 
-function collectDependencyFiles(changeName, artifacts, artifactIds) {
-  const files = [];
-
-  for (const id of artifactIds) {
-    const output = artifacts[id].output;
-    if (isMultiFileOutput(output)) {
-      const outputFiles = listOutputFiles(
-        artifactPath(changeName, output),
-        multiFileOutputSuffix(output)
-      );
-      for (const file of outputFiles) {
-        files.push(relative(process.cwd(), file.path));
-      }
-    } else {
-      const path = artifactPath(changeName, output);
-      if (exists(path)) {
-        files.push(relative(process.cwd(), path));
-      }
-    }
-  }
-
-  return files;
+function dependencyPaths(changeName, artifacts, ids) {
+  return ids
+    .flatMap(id => artifactFiles(changeName, artifacts[id].output))
+    .map(file => fromCwd(file.path));
 }
 
-function replaceDomains(instruction, domains, cwd) {
-  if (!instruction.includes("{{DOMAINS}}")) return instruction;
+function fill(instruction, placeholder, text) {
+  // A function, because `$` sequences in a replacement string have a special meaning.
+  return instruction.replace(`{{${placeholder}}}`, () => text);
+}
 
-  if (domains.length === 0) {
-    return instruction.replace("{{DOMAINS}}", "No domains defined yet.");
-  }
+// Links to where each domain's spec is or, for a new domain, will be.
+function formatDomains(domains) {
+  if (domains.length === 0) return "No domains defined yet.";
 
-  const lines = domains.map(d => {
-    const name = d.path ? `[${d.name}](${relative(cwd, d.path)})` : d.name;
-    let desc = d.description ? `: ${d.description}` : "";
-    desc += d.path ? "" : " (no spec file yet)";
-
-    return `- ${name + desc}`;
-  });
-
-  return instruction.replace("{{DOMAINS}}", lines.join("\n"));
+  return domains
+    .map(({ name, description }) => {
+      const link = `- [${name}](${fromCwd(domainPath(name))})`;
+      return description ? `${link}: ${description}` : link;
+    })
+    .join("\n");
 }
