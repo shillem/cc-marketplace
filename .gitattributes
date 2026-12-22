@@ -1,1 +1,2 @@
 * text=auto eol=lf
+plugins/esdd/skills/esdd/scripts/vendor/js-yaml.mjs -diff linguist-generated
