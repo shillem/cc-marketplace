@@ -4,14 +4,56 @@ Artifacts are the structured documents ESDD produces during planning. Each artif
 
 ## Overview
 
-| Artifact | Purpose                                                                   | Review |
-| -------- | ------------------------------------------------------------------------- | :----: |
-| Proposal | Why this change matters and what it changes                               |  Yes   |
-| Specs    | Domain-scoped requirements with scenarios                                 |   No   |
-| Design   | Technical approach, decisions, trade-offs                                 |  Yes   |
-| Tasks    | Implementation checklist grouped into deliverable-focused vertical slices |   No   |
+The workflow decides which artifacts a change has. See [Workflows](workflows.md) for how to choose one.
 
-**Review artifacts** trigger an interactive review during planning (unless `--fast` is used). ESDD surfaces key decisions, assumptions, and scope questions for you to validate before moving on.
+| Artifact  | Workflow                    | Purpose                                                                   | Review |
+| --------- | --------------------------- | ------------------------------------------------------------------------- | :----: |
+| Plan      | `contract`                  | Why the change is needed, what it covers and how it will be made          |   No   |
+| Contracts | `contract`                  | What must hold, why it matters and what tests must prove                  |  Yes   |
+| Proposal  | `spec-global`, `spec-local` | Why this change matters and what it changes                               |  Yes   |
+| Specs     | `spec-global`, `spec-local` | Domain-scoped requirements with scenarios                                 |   No   |
+| Design    | `spec-global`, `spec-local` | Technical approach, decisions, trade-offs                                 |  Yes   |
+| Tasks     | All                         | Implementation checklist grouped into deliverable-focused vertical slices |   No   |
+
+**Review artifacts** trigger an interactive review during planning (unless `--fast` is used). ESDD surfaces key decisions, assumptions, and scope questions for you to validate before moving on. Each review also covers the artifacts written since the last one, so the plan is reviewed with the contracts, and specs with the design.
+
+## Plan
+
+The _why_, _what_ and _how_ of a change in one document. A simple change needs only a line or two per section.
+
+**Sections:**
+
+- **Why** — The problem or opportunity, and why it matters
+- **Scope** — What is added, changed or removed, who or what it affects, and any non-goals
+- **Approach** — How the change will be made, with the reasons for consequential decisions, rejected alternatives and risks
+- **Open Questions** — Decisions you deferred, and what depends on them (optional)
+
+The plan describes behavior only as far as needed to define scope. The rules the system must follow belong in contracts.
+
+## Contracts
+
+The rules that must hold once the change is done. A contract here is a promise the system keeps to a user, caller or external system, not an API schema.
+
+**Format:**
+
+```markdown
+## An invitation can be redeemed at most once
+
+**Why:** A forwarded invitation would let strangers join the customer's workspace.
+
+**Prove:** Integration test through the redeem endpoint, with the real database
+
+- Redeeming a used invitation is refused and adds no member
+- Two simultaneous redemptions add exactly one member
+```
+
+- **Heading** — The rule, stated as a fact
+- **Why** — What goes wrong, and for whom, if the rule is broken. This decides which cases matter and what the tests must assert
+- **Prove** — The test level and the boundary it goes through, then the cases that could realistically break the rule. When no automated test is practical, it describes a manual check instead
+
+Contracts cover new and changed behavior, failures and boundaries, and existing behavior the change puts at risk. They leave out implementation details that could change without breaking a promise.
+
+After the change is archived, its tests preserve the rules and the contracts remain only as a record.
 
 ## Proposal
 
@@ -112,7 +154,8 @@ The implementation checklist. Organizes work into sequential, deliverable-focuse
 Artifacts are generated in workflow order, and each depends on the ones before it. An artifact is **blocked** until all its dependencies are **ready**.
 
 ```
-proposal → specs → design → tasks
+plan → contracts → tasks               # contract
+proposal → specs → design → tasks      # spec-global, spec-local
 ```
 
 During `apply`, the agent receives all plan artifacts as context alongside the specific task group being implemented.
