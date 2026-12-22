@@ -32,7 +32,7 @@ describe("view", () => {
 
     expect(json.activeChanges).toHaveLength(1);
     expect(json.activeChanges[0].name).toBe("add-auth");
-    expect(json.activeChanges[0].plan.artifacts.proposal).toBe("ready");
+    expect(json.activeChanges[0].plan.artifacts["s-proposal"]).toBe("ready");
   });
 
   test("counts archived changes", async () => {
@@ -70,8 +70,8 @@ describe("view", () => {
 
     const change = json.activeChanges.find(c => c.name === "quick-fix");
     expect(change.workflow).toBe("light");
-    expect(change.plan.artifacts.proposal).toBe("ready");
-    expect(change.plan.artifacts.design).toBeUndefined();
+    expect(change.plan.artifacts["s-proposal"]).toBe("ready");
+    expect(change.plan.artifacts["s-design"]).toBeUndefined();
   });
 
   test("fails if not initialized", async () => {

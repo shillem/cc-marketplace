@@ -1,7 +1,7 @@
 ---
 name: esdd
-description: Express Spec-Driven Development for project setup, domain documentation, planning, implementation, revision, verification and archiving. Use only when the user asks for ESDD, references an ESDD command or artifact, or follows up on an existing ESDD change.
-argument-hint: "[init|document|explore|new|continue|apply|verify|archive|view] [...]"
+description: Express Spec-Driven Development for project setup, planning, implementation, revision, verification and archiving. Use only when the user asks for ESDD, references an ESDD command or artifact, or follows up on an existing ESDD change.
+argument-hint: "[init|explore|new|continue|apply|verify|archive|view] [...]"
 ---
 
 1. Treat the first word as `$ACTION`, remainder as `$REST`.
@@ -37,7 +37,6 @@ Actions may further restrict edits.
 ## Action References
 
 - [init](references/init.md)
-- [document](references/document.md)
 - [explore](references/explore.md)
 - [new](references/new.md)
 - [continue](references/continue.md)

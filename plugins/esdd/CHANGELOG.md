@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.4.0 (2026-12-22)
+
+### Breaking
+
+- Rename the built-in artifacts and their templates: `proposal`, `specs`, `design` and `tasks` are now `s-proposal`, `s-specs`, `s-design` and `g-tasks`. Rename them in custom workflows, which otherwise fail, and in artifact overrides and `.ai/esdd/templates/`, where the old names no longer have any effect. Files inside a change keep their names
+- Remove the `document` command and the `--domain` option of `init`. Domains are now registered only when a change is archived
+- Require `archive.registers_domains: true` on custom multi-file artifacts whose files should be registered as domains
+- Report configured templates that do not exist, and `change.yaml` files that are malformed or name no workflow, instead of ignoring them
+- Report a task list as invalid when a task is outside a group or a group has no tasks, such as a `## Notes` heading
+
+### Added
+
+- Add the `contract` workflow (plan → contracts → tasks) and make it the default for new projects. Each contract states what must hold, why, and what tests must prove; after the change, the tests preserve the behavior. `spec-global` and `spec-local` remain available, and existing projects keep their configured workflow
+- Have implementing agents report situations the plan does not cover, and ask the user before the groups they affect
+
+### Changed
+
+- Write tests from the required behavior and its reason, at the lowest realistic level, and confirm that each can fail
+- Require evidence for each acceptance case during verification, normally a passing test that would fail if the behavior broke. Checks that need a person are listed under `To confirm` and wait for the user's results
+- Pause planning only after artifacts marked for review; each review also covers the artifacts written since the last one, so specs are now reviewed with the design
+- Ask about choices that affect behavior or scope as soon as they are found
+- Suggest `contract` when a change in a spec workflow leaves every domain's requirements as they are
+- Describe ESDD independently of the workflow in use
+- Simplify the scripts and update the bundled `js-yaml` to 5.6.1
+
+### Fixed
+
+- Never fall back to another workflow when a change's configuration cannot be read, which could archive a change without merging its specs
+- Show the YAML error for a malformed `config.yaml` instead of suggesting `/esdd init`
+- Keep `list` and `view` working when one change is broken, and show its error
+- Keep a group pending when an unchecked task has no description
+- Create the `archive` folder when it is missing, and register domains before moving the change so that a failed archive can be retried
+- Read task lists and spec frontmatter with Windows line endings
+- Validate change names in every command, accept names such as `constructor`, and allow a change to share its workflow's name
+- Exit with an error code when `instructions` fails
+
 ## 1.3.3 (2026-12-07)
 
 ### Changed

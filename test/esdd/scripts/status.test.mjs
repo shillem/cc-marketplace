@@ -29,10 +29,10 @@ describe("status", () => {
     expect(exitCode).toBe(0);
     expect(json.name).toBe("add-auth");
     expect(json.plan).toBeDefined();
-    expect(json.plan.workflow).toEqual(["proposal", "specs", "design", "tasks"]);
+    expect(json.plan.workflow).toEqual(["s-proposal", "s-specs", "s-design", "g-tasks"]);
     expect(json.apply).toBeDefined();
     expect(json.archive).toBeDefined();
-    expect(json.archive.workflow).toEqual(["specs"]);
+    expect(json.archive.workflow).toEqual(["s-specs"]);
   });
 
   test("--plan returns only plan status", async () => {
@@ -70,7 +70,7 @@ describe("status", () => {
 
     expect(exitCode).toBe(0);
     expect(json.archive).toBeDefined();
-    expect(json.archive.workflow).toEqual(["specs"]);
+    expect(json.archive.workflow).toEqual(["s-specs"]);
     expect(json.apply).toBeDefined();
     expect(json.plan).toBeDefined();
   });
@@ -82,8 +82,8 @@ describe("status", () => {
 
     const { json } = await run("status", ["add-auth", "--plan"], { esddPath });
 
-    expect(json.plan.artifacts.proposal.status).toBe("ready");
-    expect(json.plan.artifacts.specs.status).toBe("pending");
+    expect(json.plan.artifacts["s-proposal"].status).toBe("ready");
+    expect(json.plan.artifacts["s-specs"].status).toBe("pending");
   });
 
   test("reports tasks artifact as invalid when no checkboxes", async () => {
@@ -96,7 +96,7 @@ describe("status", () => {
 
     const { json } = await run("status", ["add-auth", "--plan"], { esddPath });
 
-    expect(json.plan.artifacts.tasks.status).toBe("invalid");
+    expect(json.plan.artifacts["g-tasks"].status).toBe("invalid");
   });
 
   test("reports tasks artifact as ready with valid checkboxes", async () => {
@@ -109,7 +109,7 @@ describe("status", () => {
 
     const { json } = await run("status", ["add-auth", "--plan"], { esddPath });
 
-    expect(json.plan.artifacts.tasks.status).toBe("ready");
+    expect(json.plan.artifacts["g-tasks"].status).toBe("ready");
   });
 
   test("archive returns empty workflow for non-archive workflow", async () => {
@@ -132,9 +132,9 @@ describe("status", () => {
     const { json, exitCode } = await run("status", ["quick-fix"], { esddPath });
 
     expect(exitCode).toBe(0);
-    expect(json.plan.workflow).toEqual(["proposal", "tasks"]);
-    expect(json.plan.artifacts.proposal).toBeDefined();
-    expect(json.plan.artifacts.design).toBeUndefined();
+    expect(json.plan.workflow).toEqual(["s-proposal", "g-tasks"]);
+    expect(json.plan.artifacts["s-proposal"]).toBeDefined();
+    expect(json.plan.artifacts["s-design"]).toBeUndefined();
   });
 
   test("falls back to project default without change.yaml", async () => {
@@ -144,6 +144,6 @@ describe("status", () => {
 
     const { json } = await run("status", ["add-auth"], { esddPath });
 
-    expect(json.plan.workflow).toEqual(["proposal", "specs", "design", "tasks"]);
+    expect(json.plan.workflow).toEqual(["s-proposal", "s-specs", "s-design", "g-tasks"]);
   });
 });

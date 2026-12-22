@@ -17,10 +17,15 @@ Use an isolated subagent or fresh agent context if available. Send it the prompt
   - For each required outcome in the artifacts, search the codebase for implementation evidence.
     - Unimplemented: CRITICAL
     - Divergent from intent: MAJOR
-  - For each stated acceptance case, check coverage in code or tests.
+  - For each stated acceptance case, find and run the evidence its artifact calls for. If the artifact does not say, the evidence is a test that would fail if the behavior broke; code that appears to implement the case is not enough.
+    - Failing: CRITICAL
     - Uncovered: MAJOR
+    - Covered by a test that could not be run: MAJOR, with the reason
+    - Needs a person, because the artifact calls for a manual check or no automated test is practical: list the check under `To confirm` after the issues; it is not an issue
 - End each issue with a `- Recommendation:` entry that states whether to update artifacts, implementation or both and gives the specific change with file/line references. When another fix is plausible, explain why the recommended one is preferable; when the evidence favors neither, say so and name the decision the user must make. Recommend revisions to the owning artifacts; code does not automatically establish intended behavior.
-- Output the report listing issues by priority (CRITICAL / MAJOR / MINOR), or state that no issues were found.
+- Output the report listing issues by priority (CRITICAL / MAJOR / MINOR), or state that no issues were found. Add `To confirm` only if it has checks.
 ```
 
 Show the user the full report in the format the prompt defines, whether a subagent or an inline review produced it. Do not alter any part of it.
+
+If the report lists checks under `To confirm`, ask the user for their results and wait before continuing the calling action. Treat a failed check as an issue; report a check the user skips as unconfirmed.

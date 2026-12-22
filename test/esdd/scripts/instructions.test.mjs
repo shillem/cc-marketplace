@@ -35,7 +35,7 @@ describe("instructions", () => {
 
     const { json, exitCode } = await run(
       "instructions",
-      ["add-auth", "--apply", "--artifact", "tasks"],
+      ["add-auth", "--apply", "--artifact", "g-tasks"],
       { esddPath }
     );
 
@@ -50,7 +50,7 @@ describe("instructions", () => {
 
     const { json, exitCode } = await run(
       "instructions",
-      ["add-auth", "--plan", "--artifact", "proposal"],
+      ["add-auth", "--plan", "--artifact", "s-proposal"],
       { esddPath }
     );
 
@@ -67,7 +67,7 @@ describe("instructions", () => {
     initFixture(esddPath);
     writeFixture(esddPath, "changes/add-auth/.keep", "");
 
-    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "design"], {
+    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "s-design"], {
       esddPath
     });
 
@@ -79,7 +79,7 @@ describe("instructions", () => {
     initFixture(esddPath);
     writeFixture(esddPath, "changes/add-auth/.keep", "");
 
-    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "tasks"], {
+    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "g-tasks"], {
       esddPath
     });
 
@@ -91,7 +91,7 @@ describe("instructions", () => {
     initFixture(esddPath);
     writeFixture(esddPath, "changes/add-auth/proposal.md", "# Proposal");
 
-    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "specs"], {
+    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "s-specs"], {
       esddPath
     });
 
@@ -106,7 +106,7 @@ describe("instructions", () => {
     writeFixture(esddPath, "changes/add-auth/specs/auth.md", "# Spec");
     writeFixture(esddPath, "changes/add-auth/design.md", "# Design");
 
-    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "tasks"], {
+    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "g-tasks"], {
       esddPath
     });
 
@@ -120,7 +120,7 @@ describe("instructions", () => {
     initFixture(esddPath, { domains: [{ name: "auth", description: "Authentication" }] });
     writeFixture(esddPath, "changes/add-auth/.keep", "");
 
-    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "proposal"], {
+    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "s-proposal"], {
       esddPath
     });
 
@@ -134,7 +134,7 @@ describe("instructions", () => {
     initFixture(esddPath);
     writeFixture(esddPath, "changes/add-auth/.keep", "");
 
-    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "proposal"], {
+    const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "s-proposal"], {
       esddPath
     });
 
@@ -166,7 +166,7 @@ describe("instructions", () => {
 
     const { json, exitCode } = await run(
       "instructions",
-      ["add-auth", "--apply", "--artifact", "tasks", "--group", "1"],
+      ["add-auth", "--apply", "--artifact", "g-tasks", "--group", "1"],
       { esddPath }
     );
 
@@ -184,7 +184,7 @@ describe("instructions", () => {
 
     const { json } = await run(
       "instructions",
-      ["add-auth", "--apply", "--artifact", "tasks", "--group", "5"],
+      ["add-auth", "--apply", "--artifact", "g-tasks", "--group", "5"],
       { esddPath }
     );
 
@@ -198,7 +198,7 @@ describe("instructions", () => {
 
     const { json } = await run(
       "instructions",
-      ["add-auth", "--apply", "--artifact", "tasks", "--group", "1"],
+      ["add-auth", "--apply", "--artifact", "g-tasks", "--group", "1"],
       { esddPath }
     );
 
@@ -224,7 +224,7 @@ describe("instructions", () => {
 
     const { json, exitCode } = await run(
       "instructions",
-      ["add-auth", "--archive", "--artifact", "specs"],
+      ["add-auth", "--archive", "--artifact", "s-specs"],
       { esddPath }
     );
 
@@ -239,7 +239,7 @@ describe("instructions", () => {
 
     const { json, exitCode } = await run(
       "instructions",
-      ["add-auth", "--archive", "--artifact", "specs"],
+      ["add-auth", "--archive", "--artifact", "s-specs"],
       { esddPath }
     );
 
@@ -260,7 +260,7 @@ describe("instructions", () => {
 
     const { json, exitCode } = await run(
       "instructions",
-      ["add-auth", "--archive", "--artifact", "specs"],
+      ["add-auth", "--archive", "--artifact", "s-specs"],
       { esddPath }
     );
 
@@ -280,7 +280,7 @@ describe("instructions", () => {
 
     const { json } = await run(
       "instructions",
-      ["add-auth", "--archive", "--artifact", "proposal"],
+      ["add-auth", "--archive", "--artifact", "s-proposal"],
       { esddPath }
     );
 
@@ -293,7 +293,7 @@ describe("instructions", () => {
     writeFixture(esddPath, "changes/quick-fix/.keep", "");
     writeYamlFixture(esddPath, "changes/quick-fix/change.yaml", { workflow: "light" });
 
-    const { json } = await run("instructions", ["quick-fix", "--plan", "--artifact", "design"], {
+    const { json } = await run("instructions", ["quick-fix", "--plan", "--artifact", "s-design"], {
       esddPath
     });
 
@@ -306,7 +306,7 @@ describe("instructions", () => {
     writeFixture(esddPath, "changes/quick-fix/proposal.md", "# Proposal");
     writeYamlFixture(esddPath, "changes/quick-fix/change.yaml", { workflow: "light" });
 
-    const { json } = await run("instructions", ["quick-fix", "--plan", "--artifact", "tasks"], {
+    const { json } = await run("instructions", ["quick-fix", "--plan", "--artifact", "g-tasks"], {
       esddPath
     });
 

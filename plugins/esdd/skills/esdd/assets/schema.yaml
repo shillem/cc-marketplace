@@ -1,9 +1,50 @@
 artifacts:
-  proposal:
+  c-plan:
+    description: Why the change is needed, what it covers and how it will be made
+    output: plan.md
+    plan:
+      template: c-plan.md
+      instruction: |
+        Create the plan: why the change is needed, what it covers and how it will be made. Match its length to the change; a simple change needs only a line or two per section.
+
+        Sections:
+        - **Why**: The problem or opportunity, and why it matters
+        - **Scope**: What is added, changed or removed, and the systems and consumers affected. Mark breaking changes with **BREAKING**. List non-goals only where a reader might expect them to be included
+        - **Approach**: How the change will be made, based on the current code. For each consequential decision, give the reason and the alternatives rejected. Include risks and how they are handled. Leave out line-by-line implementation. When the change relies on an API or format defined elsewhere, link to its definition instead of copying it, and say whether it is already available
+        - **Open Questions**: Decisions the user deferred, and what depends on them (omit section if none)
+
+        Describe behavior here only as far as needed to define scope. The rules the system must follow, including edge cases and failures, belong in contracts.
+  c-contracts:
+    description: Rules that must hold after the change, why they matter and what tests must prove
+    output: contracts.md
+    plan:
+      template: c-contracts.md
+      review: true
+      instruction: |
+        Create the contracts: the rules that must hold once the change is done. A contract is an obligation the system must meet, not an API schema. Contracts guide the tests written for this change; afterwards the tests preserve the rules, and this file is only a historical record.
+
+        Write one `##` section per rule:
+        - **Heading**: The rule, stated as a fact about what a user, caller or external system can rely on. Prefer a general rule over a single example: "An invitation can be redeemed at most once", not "The second redemption returns 409"
+        - **Why**: What goes wrong, and for whom, if the rule is broken. This decides which cases matter and what the test must assert. If the reason is unknown, ask the user instead of inventing one
+        - **Prove**: The test level and the boundary it goes through, then the cases that could realistically break the rule
+
+        Choosing the level:
+        - Use the lowest level that still exercises the rule realistically. Pure logic needs only a unit test. Rules about what a user sees or can do in the interface need a component test. Rules that depend on storage, concurrency, or several components working together need an integration test. Reserve e2e tests for critical user flows
+        - Do not choose a level that requires mocking the very thing that could break the rule
+        - If existing tests already prove a case, name them instead of asking for new ones
+        - If no automated test is practical, describe the manual check and say why
+
+        Choosing contracts:
+        - Cover new and changed behavior, failures and boundaries, and existing behavior that the change puts at risk
+        - Check the plan for anything that must hold after the change, including side effects its approach must avoid. Give each a contract or a case, unless breaking it would not matter to anyone
+        - For a refactor, state the behavior that must stay the same. If nothing tests it yet, require tests that pass before the refactor starts
+        - Leave out rules whose failure would not matter to anyone, and implementation details that could change without breaking a promise
+        - Do not prescribe mocks, helpers, test names or test file locations
+  s-proposal:
     description: Initial proposal document outlining the change
     output: proposal.md
     plan:
-      template: proposal.md
+      template: s-proposal.md
       review: true
       instruction: |
         Create the proposal document that establishes why this change is needed and what it covers. Keep it concise.
@@ -16,15 +57,15 @@ artifacts:
         - **What Changes**: Capabilities added, changed or removed. Mark breaking changes with **BREAKING**
         - **Domains**: The domains whose requirements this change creates or modifies:
           - **New Domains**: Domains not yet defined that this change introduces. Use kebab-case names.
-          - **Modified Domains**: Existing domains whose requirements change. Implementation-only changes leave a domain unmodified.
+          - **Modified Domains**: Existing domains whose requirements change. Implementation-only changes leave a domain unmodified. If no domain's requirements change, stop and suggest using the `contract` workflow instead.
           - Remove either subsection if not applicable
         - **Impact**: Systems, external contracts and their consumers that this change affects
         - **Open Questions**: Unresolved decisions that need user input during review (omit section if none)
-  specs:
+  s-specs:
     description: Detailed specifications for the change
     output: specs/{domain}.md
     plan:
-      template: spec.md
+      template: s-spec.md
       instruction: |
         Create one spec file for each domain listed in the preceding artifact's `Domains` section. The spec file defines WHAT the system should do.
 
@@ -61,6 +102,7 @@ artifacts:
         3. Paste under `## MODIFIED Requirements` and edit to reflect new behavior
         4. Ensure header text matches exactly (whitespace-insensitive), using the new name when the delta also renames the requirement
     archive:
+      registers_domains: true
       instruction: |
         Merge delta domain specs into the accumulated domain spec files.
 
@@ -79,34 +121,11 @@ artifacts:
         - **REMOVED Requirements**: Find and remove the matching requirement from the domain spec. If not found, skip silently.
 
         If the domain spec file doesn't exist yet, create it with the ADDED requirements.
-    document:
-      template: domain.md
-      instruction: |
-        Given the explored files, compile an accumulated domain spec based on the domain name and resolved description.
-
-        Specify supported outcomes and boundary constraints. Include a statement only if changing it would change what actors (people or external systems) can rely on: external contracts such as endpoints, payload fields and error codes belong here. Keep presentation details (exact labels, layout order, help-text wording), implementation mechanisms (internal helpers, query strategy, class structure) and verification procedures out of specs. Do not turn unverified external facts into requirements.
-
-        Format requirements:
-        - Each requirement: `### Requirement: <name>` followed by description
-          - Use SHALL/MUST for normative requirements (avoid should/may)
-        - Each scenario: `#### Scenario: <name>` with GIVEN/WHEN/THEN format
-          - **GIVEN** preconditions and initial state (omit if none)
-          - **WHEN** the triggering action or event
-          - **THEN** the expected outcome
-          - Use **AND** to chain multiple conditions within any step
-          - Each scenario is a potential test case — make conditions concrete and verifiable
-        - Every requirement MUST have at least one concrete scenario. Add a scenario per distinct outcome, not per trigger; scenarios are representative acceptance cases, not a test inventory.
-
-        If a spec file already exists at the output path, treat its requirements as the authoritative baseline. For each existing requirement:
-          - If code within the scope supports it, keep and optionally refine wording
-          - If code within the scope contradicts it, report to the user
-          - If the scope is silent on it, report to the user. Silence does not imply the requirement is invalid
-          - Then add any new requirements for behaviors found within the scope that aren't covered by existing requirements
-  design:
+  s-design:
     description: Technical approach and decisions for the change
     output: design.md
     plan:
-      template: design.md
+      template: s-design.md
       review: true
       instruction: |
         Create the design document that explains how to implement the change. If the change is straightforward, keep design content minimal.
@@ -119,11 +138,11 @@ artifacts:
         - **Open Questions**: Unresolved decisions that need user input during review (omit section if none)
 
         Focus on architecture and the reasons behind decisions, not line-by-line implementation.
-  tasks:
+  g-tasks:
     description: Implementation checklist with trackable tasks
     output: tasks.md
     plan:
-      template: tasks.md
+      template: g-tasks.md
       instruction: |
         Create implementation tasks from the dependencies. Do not introduce scope, behavior or architecture.
 
@@ -131,6 +150,9 @@ artifacts:
         - Structure task groups as vertical slices, not horizontal layers (all database changes, then all services, then all controllers):
           - Each group should produce an end-to-end checkpoint, tested within the group
           - Groups should be small enough to complete and validate in one focused session
+          - When some checks need a system that is not available yet, put only those checks in a separate last group that starts by confirming it is available
+        - Assign the verification of every required behavior to a task that names the behavior as the dependencies do. Put it in the group that delivers the behavior, or in the first group where all of it can be exercised
+        - When existing behavior needs tests before the code changes, put them before the tasks that change it
 
         Use exactly this format:
         - Include only `## N. Group title` headings, `- [ ] N.M Task description` lines, and blank lines
@@ -145,20 +167,30 @@ artifacts:
 
         Keep implementation changes minimal and focused on the assigned tasks. Where existing code in this group's scope differs from the agreed target, bring it into line and remove code superseded by that target. Preserve unrelated work.
 
+        When writing tests:
+        - Start from the behavior the dependencies require and any reason they give for it. Assert the outcome that matters, not an internal effect that usually accompanies it
+        - Cover the cases the dependencies state, at the test level and boundary they give. Where they give none, use the lowest level that exercises the behavior realistically
+        - Name the test after the behavior or case. Include the reason when the name would otherwise look arbitrary
+        - Confirm that the test can fail for the right reason: run it before the behavior exists, or break the behavior temporarily and restore it
+        - Change what an existing test expects only when the dependencies call for different behavior. Otherwise treat its failure as a problem in the code
+
         Before stopping, check the code for the answer. Stop if a requirement remains unclear, requirements conflict, a missing prerequisite blocks progress, or the plan needs to change.
 
-        End with a report: what you did, verification results, remaining tasks, and, if you stopped, the evidence and the decision, prerequisite, or plan change needed.
+        End with a report: what you did, the test or check that proves each required behavior and its result, remaining tasks, and, if you stopped, the evidence and the decision, prerequisite, or plan change needed. Also report any situation you found that the dependencies do not cover and where someone could be misled, blocked or lose something. Do not add behavior for it yourself.
 
 workflows:
+  contract:
+    description: Plan, contracts and tasks. Contracts state what must hold, why, and what tests must prove; the tests preserve it after the change is archived.
+    plan: [c-plan, c-contracts, g-tasks]
+    apply: [g-tasks]
   spec-global:
     description: Proposal, specs, design and tasks. At archive, delta specs merge into the domain specs, which persist across changes.
-    plan: [proposal, specs, design, tasks]
-    apply: [tasks]
-    archive: [specs]
-    document: specs
+    plan: [s-proposal, s-specs, s-design, g-tasks]
+    apply: [g-tasks]
+    archive: [s-specs]
   spec-local:
     description: Proposal, specs, design and tasks. Specs serve the current change only and stay with it in the archive.
-    plan: [proposal, specs, design, tasks]
-    apply: [tasks]
+    plan: [s-proposal, s-specs, s-design, g-tasks]
+    apply: [g-tasks]
 
-workflow: spec-global
+workflow: contract

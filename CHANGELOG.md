@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.0] - 2026-12-22
+
+### Updated
+
+- **esdd** plugin bumped to 1.4.0 — add `contract` as the default workflow (plan → contracts → tasks), where tests carry the agreed behavior forward and no specs need maintaining; rename built-in artifacts, remove the `document` command, tighten testing and verification guidance, and make the scripts simpler and stricter about broken files
+
 ## [1.7.1] - 2026-12-15
 
 ### Updated

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { tmpdir } from "os";
-import yaml from "../../../plugins/esdd/skills/esdd/scripts/vendor/js-yaml.mjs";
+import { dump } from "../../../plugins/esdd/skills/esdd/scripts/vendor/js-yaml.mjs";
 
 const SCRIPTS_DIR = resolve(import.meta.dir, "../../../plugins/esdd/skills/esdd/scripts");
 
@@ -13,8 +13,12 @@ export function createTmpDir() {
 
 // Custom workflows that differ from the built-in chain, for tests of per-change workflow handling.
 export const CUSTOM_WORKFLOWS = {
-  light: { plan: ["proposal", "tasks"], apply: ["tasks"] },
-  "light-specs": { plan: ["proposal", "specs", "tasks"], apply: ["tasks"], archive: ["specs"] }
+  light: { plan: ["s-proposal", "g-tasks"], apply: ["g-tasks"] },
+  "light-specs": {
+    plan: ["s-proposal", "s-specs", "g-tasks"],
+    apply: ["g-tasks"],
+    archive: ["s-specs"]
+  }
 };
 
 export function initFixture(esddDir, { workflow = "spec-global", domains = [], workflows } = {}) {
@@ -54,5 +58,5 @@ export function writeFixture(base, relPath, content) {
 }
 
 export function writeYamlFixture(base, relPath, data) {
-  writeFixture(base, relPath, yaml.dump(data, { lineWidth: -1, noRefs: true }));
+  writeFixture(base, relPath, dump(data, { lineWidth: -1, noRefs: true }));
 }

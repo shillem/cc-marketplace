@@ -49,7 +49,7 @@ workflow: spec-local
 
 ## Domains
 
-Domains are named areas of your project that organize specifications. They're defined during `init` and can grow over time.
+Domains are named areas of your project that organize specifications. Only the spec workflows use them. They are added as changes are archived.
 
 ### What domains represent
 
@@ -73,7 +73,7 @@ domains:
 
 ### Domain growth
 
-Domains can be added during `init`, created with `document`, or emerge naturally. When a change introduces specs for a new domain, the archive process detects it and updates `config.yaml` automatically. The `document` command also registers new domains when producing specs from existing code.
+Domains emerge from changes. When a `spec-global` change introduces specs for a new domain, the archive process adds it to `config.yaml` automatically.
 
 ## Directory Structure
 
@@ -94,7 +94,7 @@ After initialization:
     2026-03-15-add-billing/
       ...
   templates/                      # (Optional) Project-specific artifact templates
-  domains/                        # Accumulated domain specs
+  domains/                        # Accumulated domain specs (spec-global only)
     auth.md                       # Grows with each archived change
     billing.md
 ```
@@ -105,12 +105,12 @@ You can override artifact properties from `schema.yaml` by adding an `artifacts`
 
 ```yaml
 artifacts:
-  proposal:
+  s-proposal:
     plan:
       review: false
       instruction: |
         Custom proposal instruction...
-  design:
+  s-design:
     plan:
       review: false
       instruction: |
@@ -121,16 +121,17 @@ artifacts:
 
 Each artifact supports these properties:
 
-| Property                    | Effect                                                  |
-| --------------------------- | ------------------------------------------------------- |
-| `description`               | Artifact description                                    |
-| `output`                    | Output filename or pattern                              |
-| `plan.review`               | Toggle interactive review (`true`/`false`)              |
-| `plan.instruction`          | Replace the planning instruction entirely               |
-| `plan.instruction_addendum` | Append to the base planning instruction                 |
-| `apply.instruction`         | Replace the apply-phase instruction                     |
-| `archive.instruction`       | Replace the archive-phase instruction                   |
-| `template`                  | Use a specific template file from `.ai/esdd/templates/` |
+| Property                    | Effect                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `description`               | Artifact description                                                                                  |
+| `output`                    | Output filename or pattern                                                                            |
+| `plan.review`               | Stop to review this artifact and any written since the last review; `false` continues to the next one |
+| `plan.instruction`          | Replace the planning instruction entirely                                                             |
+| `plan.instruction_addendum` | Append to the base planning instruction                                                               |
+| `apply.instruction`         | Replace the apply-phase instruction                                                                   |
+| `archive.instruction`       | Replace the archive-phase instruction                                                                 |
+| `archive.registers_domains` | Add each archived file with a `description` to `domains`; only for multi-file artifacts               |
+| `template`                  | Use a specific template file from `.ai/esdd/templates/`                                               |
 
 ### Instruction merge strategy
 
@@ -147,7 +148,7 @@ Overrides use a **two-level merge**. At the artifact level, your config properti
 ```yaml
 # Only overrides review — instruction is preserved from schema.yaml
 artifacts:
-  proposal:
+  s-proposal:
     plan:
       review: false
 ```
@@ -158,20 +159,20 @@ Place project-specific artifact templates in `.ai/esdd/templates/`. Templates th
 
 ## Custom Workflows
 
-Beyond the two built-in workflows, you can define your own in `config.yaml`:
+Beyond the three built-in workflows, you can define your own in `config.yaml`:
 
 ```yaml
 workflow: my-default
 workflows:
   my-default:
     plan:
-      - proposal
-      - tasks
+      - s-proposal
+      - g-tasks
     apply:
-      - tasks
+      - g-tasks
 ```
 
-Built-in artifact types for custom workflows: `proposal`, `specs`, `design`, `tasks`. You can also define new artifact types in `artifacts`. The order in the `plan` array determines the generation sequence and dependency chain.
+Built-in artifact types for custom workflows: `c-plan`, `c-contracts`, `s-proposal`, `s-specs`, `s-design`, `g-tasks`. You can also define new artifact types in `artifacts`. The order in the `plan` array determines the generation sequence and dependency chain.
 
 Each planning artifact receives the existing files from all preceding artifacts. Built-in artifacts describe only their own sections and inputs, so most recombinations work unchanged. Three contracts connect them:
 

@@ -1,84 +1,57 @@
-import { relative, resolve } from "path";
 import { renameSync } from "fs";
+import { resolve } from "path";
+import { parse } from "../lib/args.mjs";
+import { Config } from "../lib/config.mjs";
+import { CliError } from "../lib/errors.mjs";
 import {
+  artifactFiles,
   changePath,
+  ensureDir,
   esddPath,
   exists,
+  fromCwd,
   isMultiFileOutput,
-  listFiles,
-  multiFileOutputPrefix,
-  multiFileOutputSuffix,
   output,
-  outputError,
-  readFrontmatter,
-  validateChangeName
+  readFrontmatter
 } from "../lib/fs-utils.mjs";
-import { Config } from "../lib/config.mjs";
 
 export function run(args) {
-  const changeName = args[0] || null;
+  const [changeName] = parse(args).positionals;
 
   if (!changeName) {
-    outputError("Usage: cli.mjs archive <name>");
-    process.exit(1);
+    throw new CliError("Usage: cli.mjs archive <name>");
   }
 
-  if (!validateChangeName(changeName)) {
-    outputError("Invalid change name (use alphanumeric, hyphens, underscores)");
-    process.exit(1);
-  }
-
-  const srcPath = changePath(changeName);
   const config = new Config();
-  const schema = config.schema({ changeName });
+  const schema = config.changeSchema(changeName);
+  const from = changePath(changeName);
+  const archiveDir = resolve(esddPath(), "archive");
+  const to = resolve(archiveDir, `${new Date().toISOString().slice(0, 10)}-${changeName}`);
 
-  const cwd = process.cwd();
-  const today = new Date().toISOString().slice(0, 10);
-  const archiveName = `${today}-${changeName}`;
-  const archivePath = resolve(esddPath(), "archive", archiveName);
-
-  if (exists(archivePath)) {
-    outputError(`Archive target already exists: ${relative(cwd, archivePath)}`);
-    process.exit(1);
+  if (exists(to)) {
+    throw new CliError(`Archive target already exists: ${fromCwd(to)}`);
   }
 
-  const domains = [];
-  const archive = schema.phases.archive || [];
+  const domains = describedDomains(changeName, schema);
 
-  for (const id of archive) {
-    const art = schema.artifacts[id];
+  // Before the move, so that a failure leaves the change active and archiving can be retried.
+  if (domains.length > 0) config.registerDomains(domains);
 
-    if (!isMultiFileOutput(art.output)) continue;
+  ensureDir(archiveDir);
+  renameSync(from, to);
 
-    const deltaDir = resolve(srcPath, multiFileOutputPrefix(art.output));
+  const response = { archived: { from: fromCwd(from), to: fromCwd(to) } };
 
-    if (!exists(deltaDir)) continue;
-
-    const suffix = multiFileOutputSuffix(art.output);
-
-    for (const name of listFiles(deltaDir, suffix)) {
-      const fm = readFrontmatter(resolve(deltaDir, name));
-
-      if (fm?.description) {
-        domains.push({ name: name.slice(0, -suffix.length), description: fm.description });
-      }
-    }
-  }
-
-  renameSync(srcPath, archivePath);
-
-  const response = {
-    archived: {
-      from: relative(cwd, srcPath),
-      to: relative(cwd, archivePath)
-    }
-  };
-
-  if (domains.length > 0) {
-    config.updateConfig({ domains });
-
-    response.domains = domains.map(d => d.name);
-  }
+  if (domains.length > 0) response.domains = domains.map(d => d.name);
 
   output(response);
+}
+
+function describedDomains(changeName, { phases, artifacts }) {
+  return phases.archive
+    .map(id => artifacts[id])
+    .filter(artifact => artifact.archive.registersDomains && isMultiFileOutput(artifact.output))
+    .flatMap(artifact => artifactFiles(changeName, artifact.output))
+    .map(file => ({ name: file.name, description: readFrontmatter(file.path)?.description }))
+    .filter(domain => domain.description);
 }

@@ -43,8 +43,8 @@ describe("list", () => {
     const { json } = await run("list", [], { esddPath });
 
     const change = json.changes.find(c => c.name === "add-auth");
-    expect(change.plan.artifacts.proposal).toBe("ready");
-    expect(change.plan.artifacts.specs).toBe("pending");
+    expect(change.plan.artifacts["s-proposal"]).toBe("ready");
+    expect(change.plan.artifacts["s-specs"]).toBe("pending");
   });
 
   test("--plan filters to plan phase only", async () => {
@@ -84,8 +84,8 @@ describe("list", () => {
     expect(exitCode).toBe(0);
     const big = json.changes.find(c => c.name === "big-feature");
     const quick = json.changes.find(c => c.name === "quick-fix");
-    expect(big.plan.workflow).toEqual(["proposal", "specs", "design", "tasks"]);
-    expect(quick.plan.workflow).toEqual(["proposal", "tasks"]);
+    expect(big.plan.workflow).toEqual(["s-proposal", "s-specs", "s-design", "g-tasks"]);
+    expect(quick.plan.workflow).toEqual(["s-proposal", "g-tasks"]);
   });
 
   test("fails if not initialized", async () => {

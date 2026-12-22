@@ -1,6 +1,10 @@
 # ESDD — Express Spec-Driven Development
 
-A Claude Code plugin for lightweight, structured feature planning through artifacts before implementation.
+**Agree on what a change must do and why, then build and verify it against that agreement.**
+
+A Claude Code plugin for planning a change with your agent before it writes code.
+
+In ESDD, a spec is that agreement: a short, reviewable description of what must be true once the change is done. The [workflow](#workflows) you choose decides what form it takes and whether it lives on after the change.
 
 ## Why Spec-Driven Development
 
@@ -13,13 +17,13 @@ This gap manifests in four structural limits:
 - **Feature context blindness** — agents can't infer requirements, edge cases, acceptance criteria, or integration points from a prompt alone. They build features that work technically but don't fit the system.
 - **Uncontrolled autonomy** — without checkpoints, agents make architecture-level decisions silently and return opaque bulk updates with no traceability.
 
-**The core insight:** separating _what to build_ (specifications) from _how to build it_ (design and tasks) creates natural review gates where small document reviews catch big problems before thousands of lines of code are generated.
+**The core insight:** agreeing on _what must hold_ before writing code creates natural review gates where small document reviews catch big problems before thousands of lines of code are generated.
 
 ESDD narrows the encoding/decoding gap by addressing each limit directly:
 
 - **Enforced decomposition** — complex work becomes a pipeline of small, scoped artifacts. Tasks are organized as deliverable-focused vertical slices that cut through the stack end-to-end, with testable checkpoints between each group.
-- **Project context** — ESDD works with your existing project instructions and accumulated domain specs, preventing agents from generating generic code based on training data rather than your actual conventions.
-- **Domain-scoped specifications** — requirements are organized by domain (named areas of functionality like `auth`, `billing`, `notifications`), not by ticket or branch. Domain specs accumulate over time, giving agents persistent understanding of how your system works.
+- **Project context** — planning starts from your existing code and project instructions, preventing agents from generating generic code based on training data rather than your actual conventions.
+- **Explicit requirements** — what must be true, including edge cases and failures, is written down before implementation. Agents write tests from it and verify the finished change against it.
 - **Review gates** — certain artifacts trigger interactive review during planning. ESDD surfaces key decisions, assumptions, and scope questions for you to validate before moving on. The agent shows you what it's thinking before writing a single line of code.
 
 ### What "Express" means
@@ -29,15 +33,14 @@ Full spec-driven workflows can feel heavyweight. Monolithic planning prompts pac
 ESDD keeps the leverage while cutting the ceremony:
 
 - **Control flow over prompts** — instead of one mega-prompt hoping the agent follows every step, ESDD uses actual control flow to route agents through focused phases with smaller instruction sets
-- **Lean review surfaces** — a proposal is ~200 lines, not 1,000 Design decisions surface before code generation, so code review is lighter because architectural choices are already approved
-- **Configurable workflows** — one planning chain, proposal → specs → design → tasks, with artifacts, instructions and templates you can adjust per project. Small changes keep each artifact short.
+- **Lean review surfaces** — you review short documents before any code exists. Code review is lighter because the approach and expected behavior are already agreed
+- **Configurable workflows** — choose whether specs end with the change or accumulate over time, and adjust artifacts, instructions and templates per project. Small changes keep each artifact short
 
 ## Quick Start
 
 ```
 /esdd               # Show command usage and key flags
 /esdd init          # Set up ESDD for your project
-/esdd document --domain auth --scan "src/**"  # Document domains from existing code
 /esdd new           # Plan a new change
 /esdd apply         # Implement the planned tasks
 /esdd verify        # Check implementation against intent
@@ -52,52 +55,64 @@ If you forget a command's shape, run `/esdd` without an action to see a compact 
 
 ESDD produces structured documents during planning. Each artifact has a specific purpose and builds on the ones before it.
 
-| Artifact     | Purpose                                                                   | Review |
-| ------------ | ------------------------------------------------------------------------- | :----: |
-| **Brief**    | Combined proposal + design for smaller changes                            |   No   |
-| **Proposal** | Why this change matters and what it changes                               |  Yes   |
-| **Specs**    | Domain-scoped requirements with testable scenarios                        |   No   |
-| **Design**   | Technical approach, decisions, trade-offs                                 |  Yes   |
-| **Tasks**    | Implementation checklist grouped into deliverable-focused vertical slices |   No   |
+The default `contract` workflow produces three:
 
-Artifacts marked with interactive review are **review artifacts** — ESDD pauses to surface decisions and ask for your input before moving on (unless `--fast` is used). This is where you steer: reviewing a 200-line proposal is faster and higher-leverage than reviewing 2,000 lines of generated code.
+| Artifact      | Purpose                                                                   |     Review     |
+| ------------- | ------------------------------------------------------------------------- | :------------: |
+| **Plan**      | Why the change is needed, what it covers and how it will be made          | With contracts |
+| **Contracts** | What must hold, why it matters and what tests must prove                  |      Yes       |
+| **Tasks**     | Implementation checklist grouped into deliverable-focused vertical slices |       No       |
+
+A contract looks like this:
+
+```markdown
+## An invitation can be redeemed at most once
+
+**Why:** A forwarded invitation would let strangers join the customer's workspace.
+
+**Prove:** Integration test through the redeem endpoint, with the real database
+
+- Redeeming a used invitation is refused and adds no member
+- Two simultaneous redemptions add exactly one member
+```
+
+The reason tells the agent which cases matter and what each test must assert. The `spec-*` workflows produce [different artifacts](docs/workflows.md#spec-chain).
+
+Artifacts marked with interactive review are **review artifacts** — ESDD pauses to surface decisions and ask for your input before moving on (unless `--fast` is used). This is where you steer: correcting a plan is much cheaper than correcting the code built from it.
 
 For changes involving persisted state, background work, retries, external systems, time-dependent behavior, or versioned configuration, planning and verification also cover applicable failure modes such as repeated execution, partial failure, concurrent modification, stale state, boundary times, and compatibility.
 
 See [Artifacts Reference](docs/artifacts.md) for full details.
 
-### Domains
-
-Specifications are scoped by **domain** — named areas of functionality in your system (e.g., `auth`, `billing`, `notifications`). A single change might touch multiple domains, and each domain's spec grows independently.
-
-In the `spec-global` workflow, domain specs are merged into accumulated knowledge at `.ai/esdd/domains/` after archiving. Over time, agents gain persistent understanding of your system's requirements, not just its current code. This is the difference between an agent that reads your codebase and one that understands your system.
-
 ## Workflows
 
-ESDD ships with two built-in workflows. Both plan through the same chain and differ only in what happens to specs when a change is archived:
+ESDD ships with three built-in workflows. `contract` is the default:
 
-| Workflow      | Plan                              | Apply | Archive | Specs                                                    |
+| Workflow      | Plan                              | Apply | Archive | Required behavior                                        |
 | ------------- | --------------------------------- | ----- | ------- | -------------------------------------------------------- |
+| `contract`    | plan → contracts → tasks          | tasks | —       | Agreed as contracts, then preserved by tests             |
 | `spec-global` | proposal → specs → design → tasks | tasks | specs   | Merge into domain specs that persist across changes      |
 | `spec-local`  | proposal → specs → design → tasks | tasks | —       | Serve the current change and stay with it in the archive |
 
-`spec-global` builds a knowledge base that grows with each change; `spec-local` keeps planning structured without maintaining specs over time.
+### What happens to the spec
+
+With `contract`, the tests written from the contracts preserve the behavior, so there is no spec to maintain. The contracts stay in the archived change as a record.
+
+The `spec-*` workflows write requirements per **domain**, a named area of your system such as `auth` or `billing`. `spec-global` merges them into `.ai/esdd/domains/` when a change is archived, building a description of the system that agents can read in later changes. `spec-local` leaves them in the archived change.
 
 See [Workflows](docs/workflows.md) for when and why to use each.
 
 ## Commands
 
-| Command    | Usage                                                                         | Purpose                                   | Key flags              |
-| ---------- | ----------------------------------------------------------------------------- | ----------------------------------------- | ---------------------- |
-| `init`     | `/esdd init`                                                                  | Initialize ESDD for the project           | —                      |
-| `document` | `/esdd document --domain <name>[:<description>] [--domain ...] --scan <glob>` | Document domains from existing code       | `--domain`, `--scan`   |
-| `explore`  | `/esdd explore [topic]`                                                       | Open-ended thinking partner (no code)     | —                      |
-| `new`      | `/esdd new [change-name] [--fast] [--workflow <name>]`                        | Create and plan a new change              | `--fast`, `--workflow` |
-| `continue` | `/esdd continue [change-name] [--fast]`                                       | Resume planning an incomplete change      | `--fast`               |
-| `apply`    | `/esdd apply [change-name] [--fast]`                                          | Implement planned tasks group by group    | `--fast`               |
-| `verify`   | `/esdd verify [change-name]`                                                  | Verify implementation matches spec intent | —                      |
-| `archive`  | `/esdd archive [change-name] [--skip-verify]`                                 | Archive change                            | `--skip-verify`        |
-| `view`     | `/esdd view`                                                                  | Show project status dashboard             | —                      |
+| Command    | Usage                                                  | Purpose                                       | Key flags              |
+| ---------- | ------------------------------------------------------ | --------------------------------------------- | ---------------------- |
+| `init`     | `/esdd init`                                           | Initialize ESDD for the project               | —                      |
+| `new`      | `/esdd new [change-name] [--fast] [--workflow <name>]` | Create and plan a new change                  | `--fast`, `--workflow` |
+| `continue` | `/esdd continue [change-name] [--fast]`                | Resume planning an incomplete change          | `--fast`               |
+| `apply`    | `/esdd apply [change-name] [--fast]`                   | Implement planned tasks group by group        | `--fast`               |
+| `verify`   | `/esdd verify [change-name]`                           | Verify implementation matches what was agreed | —                      |
+| `archive`  | `/esdd archive [change-name] [--skip-verify]`          | Archive change                                | `--skip-verify`        |
+| `view`     | `/esdd view`                                           | Show project status dashboard                 | —                      |
 
 See [Commands Reference](docs/commands.md) for full details.
 
@@ -107,8 +122,8 @@ See [Commands Reference](docs/commands.md) for full details.
 `ESDD_PATH` — Override the default `.ai/esdd` directory location
 
 **Project files**  
-`.ai/esdd/config.yaml` — Project workflow and domain definitions  
-`.ai/esdd/domains/` — Accumulated domain specifications  
+`.ai/esdd/config.yaml` — Project workflow, plus domain definitions for the `spec-*` workflows  
+`.ai/esdd/domains/` — Accumulated domain specifications (`spec-global` only)  
 `<change>/change.yaml` — Per-change configuration (workflow, created automatically)
 
 See [Configuration](docs/configuration.md) for full setup details.

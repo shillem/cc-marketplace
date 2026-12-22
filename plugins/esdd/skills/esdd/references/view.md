@@ -12,7 +12,7 @@
    **Setup**
 
    **Path**: <path>
-   **Existing Domains**: <domains>
+   **Existing Domains**: <domains> (omit if empty)
    **Available Workflows**: <workflows>
 
    **Default Workflow**
@@ -32,10 +32,11 @@
      ```
      | Change | Workflow | Plan | Last Modified | Apply | Last Modified |
      |--------|----------|------|---------------|-------|----------------|
-     | add-oauth | spec-global | 2/4 | 2h ago | 0/3 | — |
+     | add-oauth | contract | 2/3 | 2h ago | 0/3 | — |
      | fix-billing | spec-local | 4/4 | 1d ago | 2/2 | 3h ago |
      ```
 
+     - If a change has an `error`, show it below the table instead of a row
      - **Workflow** = `activeChanges.workflow`
      - **Plan** = count of `activeChanges.plan.artifacts` with status `ready` / count of `activeChanges.plan.artifacts`
      - **Apply** = count of `activeChanges.apply.artifacts` with status `done` / count of `activeChanges.apply.artifacts`

@@ -104,7 +104,7 @@ The implementation checklist. Organizes work into sequential, deliverable-focuse
 - Groups are processed sequentially during `apply` — never in parallel
 - Each group runs in a fresh agent context when isolation is available; otherwise, the parent agent processes it inline
 - The stock instructions require consecutive `N.` / `N.M` numbering and checklist-only content; keep group context in preceding planning artifacts
-- The CLI tracks task IDs but does not enforce these formatting rules
+- The CLI does not enforce numbering, but it reports a task list as invalid when a task is outside a group or a group has no tasks
 - Checkboxes (`- [ ]` / `- [x]`) are the source of truth for completion status
 
 ## Artifact Dependencies

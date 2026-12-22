@@ -1,6 +1,7 @@
-import { output, outputError } from "../lib/fs-utils.mjs";
+import { PHASE_OPTIONS, parse } from "../lib/args.mjs";
 import { Config } from "../lib/config.mjs";
-import { parseArg, parsePhases } from "../lib/init.mjs";
+import { CliError } from "../lib/errors.mjs";
+import { output } from "../lib/fs-utils.mjs";
 import {
   buildApplyInstructions,
   buildArchiveInstructions,
@@ -8,45 +9,30 @@ import {
 } from "../lib/instructions.mjs";
 
 export function run(args) {
-  const changeName = args[0] || null;
-  const artifact = parseArg(args, "--artifact");
-  const phase = parsePhases(args)[0] || null;
-  const group = parseArg(args, "--group");
-  const groupId = group != null ? parseInt(group, 10) : null;
+  const { positionals, values } = parse(args, {
+    ...PHASE_OPTIONS,
+    artifact: { type: "string" },
+    group: { type: "string" }
+  });
+  const [changeName] = positionals;
+  const { plan, apply, archive, artifact, group } = values;
 
-  if (!changeName || !phase) {
-    outputError(
+  if (!changeName || !(plan || apply || archive)) {
+    throw new CliError(
       "Usage: cli.mjs instructions <name> --plan --artifact <artifact> | --apply --artifact <artifact> --group <group-id> | --archive --artifact <artifact>"
     );
-    process.exit(1);
   }
 
-  if (phase === "plan" && !artifact) {
-    outputError("--plan requires --artifact <artifact>");
-    process.exit(1);
-  }
-
-  if (phase === "apply" && (artifact == null || !Number.isInteger(groupId))) {
-    outputError("--apply requires both --artifact <artifact> and --group <group-id>");
-    process.exit(1);
-  }
-
-  if (phase === "archive" && !artifact) {
-    outputError("--archive requires --artifact <artifact>");
-    process.exit(1);
-  }
-
-  const config = new Config();
-
-  let result;
-
-  if (phase === "archive") {
-    result = buildArchiveInstructions(config, changeName, artifact);
-  } else if (phase === "apply") {
-    result = buildApplyInstructions(config, changeName, artifact, groupId);
+  if (plan) {
+    if (!artifact) throw new CliError("--plan requires --artifact <artifact>");
+    output(buildPlanInstructions(new Config(), changeName, artifact));
+  } else if (apply) {
+    if (!artifact || !/^\d+$/.test(group ?? "")) {
+      throw new CliError("--apply requires both --artifact <artifact> and --group <group-id>");
+    }
+    output(buildApplyInstructions(new Config(), changeName, artifact, Number(group)));
   } else {
-    result = buildPlanInstructions(config, changeName, artifact);
+    if (!artifact) throw new CliError("--archive requires --artifact <artifact>");
+    output(buildArchiveInstructions(new Config(), changeName, artifact));
   }
-
-  output(result);
 }

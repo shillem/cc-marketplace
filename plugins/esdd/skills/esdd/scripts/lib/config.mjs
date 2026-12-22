@@ -1,293 +1,194 @@
 import { resolve } from "path";
-import { changePath, exists, esddPath, readYaml, assetsPath, writeYaml } from "./fs-utils.mjs";
+import {
+  assetsPath,
+  changePath,
+  esddPath,
+  exists,
+  fromCwd,
+  isMultiFileOutput,
+  readYaml,
+  writeYaml
+} from "./fs-utils.mjs";
+import { CliError } from "./errors.mjs";
 
 export class Config {
-  #baseSchema;
-  #userConfig;
-  #changeCache = {};
-  #workflowCache = {};
-
-  constructor() {
-    try {
-      this.#userConfig = readYaml(getConfigPath());
-    } catch {
-      // uninitialized; #userConfig stays undefined
-    }
-
-    this.#baseSchema = readYaml(resolve(assetsPath(), "schema.yaml"));
-  }
+  #baseSchema = readYaml(resolve(assetsPath(), "schema.yaml"));
+  #userConfig = this.initialized ? (readYaml(configPath()) ?? {}) : {};
 
   get initialized() {
-    return this.#userConfig != null;
+    return exists(configPath());
+  }
+
+  get defaultWorkflow() {
+    return this.#baseSchema.workflow;
   }
 
   get domains() {
-    return this.#userConfig?.domains || [];
+    const domains = this.#userConfig.domains ?? [];
+
+    if (!Array.isArray(domains)) {
+      throw new CliError(`'domains' must be a list in ${fromCwd(configPath())}`);
+    }
+
+    return domains;
   }
 
   get workflows() {
-    return mergeWorkflows(this.#baseSchema.workflows, this.#userConfig?.workflows || {});
+    const workflows = { ...this.#baseSchema.workflows, ...this.#userConfig.workflows };
+
+    return Object.entries(workflows).map(([name, { description }]) => ({ name, description }));
   }
 
-  schema({ changeName, workflowName } = {}) {
+  requireWorkflow(name) {
+    const names = this.workflows.map(w => w.name);
+
+    if (!names.includes(name)) {
+      throw new CliError(`Unknown workflow '${name}'. Available: ${names.join(", ")}`);
+    }
+  }
+
+  // Resolves the given workflow, or the project's default.
+  schema(workflowName) {
     if (!this.initialized) {
-      throw new ConfigError("ESDD not initialized. Run /esdd init first.");
+      throw new CliError("ESDD not initialized. Run /esdd init first.");
     }
 
-    if (changeName != null && !exists(changePath(changeName))) {
-      throw new ConfigError(`Change '${changeName}' not found`);
-    }
-
-    const resolved = this.#resolveAny({ changeName, workflowName });
-
-    if (resolved.errors) {
-      throw new ConfigError(resolved.errors);
-    }
-
-    return resolved;
-  }
-
-  updateConfig(properties) {
-    const configPath = getConfigPath();
-    const config = readYaml(configPath);
-
-    if (properties.domains) {
-      const existing = config.domains || [];
-      const byName = new Map(existing.map(d => [d.name, d]));
-
-      for (const d of properties.domains) {
-        if (byName.has(d.name)) {
-          byName.get(d.name).description = d.description;
-        } else {
-          existing.push(d);
-        }
-      }
-
-      config.domains = existing;
-    }
-
-    if (properties.workflow) {
-      config.workflow = properties.workflow;
-    }
-
-    writeYaml(configPath, config);
-  }
-
-  writeChangeConfig(changeName, data) {
-    writeYaml(resolve(changePath(changeName), "change.yaml"), data);
-  }
-
-  #resolveAny({ changeName, workflowName }) {
-    if (workflowName) {
-      return this.#resolveWorkflow(workflowName);
-    }
-
-    if (!changeName) {
-      return this.#resolveWorkflow();
-    }
-
-    if (this.#changeCache[changeName]) {
-      return this.#changeCache[changeName];
-    }
-
-    let workflow;
-
-    try {
-      workflow = readYaml(resolve(changePath(changeName), "change.yaml"))?.workflow;
-    } catch {
-      // no per-change config
-    }
-
-    return (this.#changeCache[changeName] = this.#resolveWorkflow(workflow));
-  }
-
-  #resolveWorkflow(workflowName) {
-    const defaultSchema = (this.#workflowCache[""] ??= mergeConfigs(
-      this.#baseSchema,
-      this.#userConfig
-    ));
-
-    if (!workflowName || workflowName === defaultSchema?.workflow) {
-      return defaultSchema;
-    }
-
-    return (this.#workflowCache[workflowName] ??= mergeConfigs(
+    return resolveSchema(
       this.#baseSchema,
       this.#userConfig,
-      workflowName
-    ));
+      workflowName ?? this.#userConfig.workflow ?? this.defaultWorkflow
+    );
+  }
+
+  changeSchema(changeName) {
+    const path = changePath(changeName);
+
+    if (this.initialized && !exists(path)) {
+      throw new CliError(`Change '${changeName}' not found`);
+    }
+
+    const changeConfigPath = resolve(path, "change.yaml");
+
+    if (!exists(changeConfigPath)) return this.schema();
+
+    const workflow = readYaml(changeConfigPath)?.workflow;
+
+    if (!workflow) {
+      throw new CliError(`No workflow set in ${fromCwd(changeConfigPath)}`);
+    }
+
+    return this.schema(workflow);
+  }
+
+  registerDomains(registered) {
+    const domains = new Map(this.domains.map(d => [d.name, d]));
+
+    for (const { name, description } of registered) {
+      domains.set(name, { ...domains.get(name), name, description });
+    }
+
+    writeYaml(configPath(), { ...this.#userConfig, domains: [...domains.values()] });
   }
 }
 
-export class ConfigError extends Error {
-  constructor(messages) {
-    super(Array.isArray(messages) ? messages.join("; ") : messages);
-    this.name = "ConfigError";
-  }
-}
-
-export function getConfigPath() {
+export function configPath() {
   return resolve(esddPath(), "config.yaml");
 }
 
-function isPlainObject(val) {
-  return val !== null && typeof val === "object" && !Array.isArray(val);
-}
-
-function mergeConfigs(schema, config, workflowOverride) {
-  const result = {
-    workflow: workflowOverride || config?.workflow || Object.keys(schema.workflows || {})[0],
-    phases: {},
-    artifacts: {}
-  };
-
-  if (!result.workflow) {
-    return { errors: ["No workflow defined"] };
-  }
-
-  const workflow =
-    config?.workflows?.[result.workflow] || schema.workflows?.[result.workflow] || null;
+function resolveSchema(schema, config, workflowName) {
+  const workflow = config.workflows?.[workflowName] ?? schema.workflows[workflowName];
 
   if (!workflow) {
-    return { errors: [`Workflow '${result.workflow}' not found`] };
+    throw new CliError(`Workflow '${workflowName}' not found`);
   }
 
-  const allArtifacts = resolveArtifacts(schema, config);
+  const available = mergeArtifacts(schema.artifacts, config.artifacts);
+  const phases = {
+    plan: workflow.plan ?? [],
+    apply: workflow.apply ?? [],
+    archive: workflow.archive ?? []
+  };
+  const artifacts = {};
   const errors = [];
 
-  for (const phase of ["plan", "apply", "archive"]) {
-    result.phases[phase] = workflow[phase] || [];
+  if (phases.plan.length === 0) errors.push("Plan phase is empty");
+  if (phases.apply.length === 0) errors.push("Apply phase is empty");
 
-    if (phase === "plan" && result.phases[phase].length === 0) {
-      return { errors: ["Plan phase is empty"] };
-    }
-
-    if (phase === "apply" && result.phases[phase].length === 0) {
-      return { errors: ["Apply phase is empty"] };
-    }
-
-    const seen = new Set();
-
-    for (const id of result.phases[phase]) {
-      if (seen.has(id)) {
+  for (const [phase, ids] of Object.entries(phases)) {
+    for (const id of new Set(ids)) {
+      if (ids.indexOf(id) !== ids.lastIndexOf(id)) {
         errors.push(`Duplicate artifact ID in ${phase} phase: ${id}`);
       }
-      seen.add(id);
 
-      const art = allArtifacts[id];
-      if (!art) {
+      const artifact = available[id];
+
+      if (!artifact) {
         errors.push(`Artifact '${id}' not found in artifacts`);
         continue;
       }
 
-      const entry =
-        result.artifacts[id] ||
-        (result.artifacts[id] = {
-          description: art.description,
-          output: art.output
-        });
-
-      if (!entry.output) {
+      if (!artifact.output) {
         errors.push(`Artifact '${id}' has no output`);
+      } else if (phase === "apply" && isMultiFileOutput(artifact.output)) {
+        errors.push(`Artifact '${id}' must be a single file to be used in the apply phase`);
       }
 
-      entry[phase] = {
-        instruction: mergeInstruction(art[phase]?.instruction, art[phase]?.instruction_addendum),
-        template: resolveTemplatePath(art[phase]?.template)
+      const { instruction, instruction_addendum: addendum, ...settings } = artifact[phase] ?? {};
+
+      if (!instruction) {
+        errors.push(`Artifact '${id}' has no ${phase}.instruction`);
+      }
+
+      artifacts[id] ??= { output: artifact.output };
+      artifacts[id][phase] = {
+        instruction: addendum ? `${instruction}\n${addendum}` : instruction
       };
 
       if (phase === "plan") {
-        entry[phase].review = art[phase]?.review === true;
+        const templatePath = settings.template ? findTemplate(settings.template) : null;
+
+        if (settings.template && !templatePath) {
+          errors.push(`Template '${settings.template}' of artifact '${id}' not found`);
+        }
+
+        artifacts[id].plan.templatePath = templatePath;
+        artifacts[id].plan.review = settings.review === true;
       }
 
-      if (!entry[phase].instruction) {
-        errors.push(`Artifact '${id}' has no ${phase}.instruction`);
-      }
-    }
-  }
-
-  if (workflow.document) {
-    const id = workflow.document;
-    const art = allArtifacts[id];
-
-    if (!art) {
-      errors.push(`Artifact '${id}' not found in artifacts`);
-    } else {
-      result.document = {
-        id,
-        instruction: mergeInstruction(
-          art.document?.instruction,
-          art.document?.instruction_addendum
-        ),
-        template: resolveTemplatePath(art.document?.template)
-      };
-
-      if (!result.document.instruction) {
-        errors.push(`Artifact '${id}' has no document.instruction`);
+      if (phase === "archive") {
+        artifacts[id].archive.registersDomains = settings.registers_domains === true;
       }
     }
   }
 
-  return errors.length > 0 ? { errors } : result;
+  if (errors.length > 0) throw new CliError(errors.join("; "));
+
+  return { workflow: workflowName, phases, artifacts };
 }
 
-function mergeInstruction(base, addendum) {
-  return addendum ? base + "\n" + addendum : base;
-}
+// Project artifacts override built-in ones key by key, and phase settings within each phase.
+function mergeArtifacts(base, overrides) {
+  const merged = { ...base };
 
-function mergeWorkflows(sw, cw) {
-  const names = [...new Set([...Object.keys(sw), ...Object.keys(cw)])];
+  for (const [id, override] of Object.entries(overrides ?? {})) {
+    merged[id] = { ...base[id] };
 
-  return names.map(name => {
-    const wf = cw[name] || sw[name] || {};
-    return { name, description: wf.description };
-  });
-}
-
-function resolveArtifacts(schema, config) {
-  const merged = {};
-  const schemaArtifacts = schema.artifacts || {};
-  const configArtifacts = config?.artifacts || {};
-
-  for (const id of Object.keys(schemaArtifacts)) {
-    merged[id] = schemaArtifacts[id];
-  }
-
-  for (const id of Object.keys(configArtifacts)) {
-    if (!merged[id]) {
-      merged[id] = configArtifacts[id];
-      continue;
+    for (const [key, value] of Object.entries(override)) {
+      const current = merged[id][key];
+      merged[id][key] =
+        isPlainObject(current) && isPlainObject(value) ? { ...current, ...value } : value;
     }
-
-    const base = merged[id];
-    const override = configArtifacts[id];
-    const result = { ...base };
-
-    for (const key of Object.keys(override)) {
-      const baseVal = base[key];
-      const overVal = override[key];
-
-      if (isPlainObject(baseVal) && isPlainObject(overVal)) {
-        result[key] = { ...baseVal, ...overVal };
-      } else {
-        result[key] = overVal;
-      }
-    }
-
-    merged[id] = result;
   }
 
   return merged;
 }
 
-function resolveTemplatePath(template) {
-  if (template) {
-    const userPhasePath = resolve(esddPath(), "templates", template);
-    if (exists(userPhasePath)) return userPhasePath;
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 
-    const defaultPhasePath = resolve(assetsPath(), "templates", template);
-    if (exists(defaultPhasePath)) return defaultPhasePath;
-  }
-
-  return null;
+function findTemplate(template) {
+  return (
+    [esddPath(), assetsPath()].map(dir => resolve(dir, "templates", template)).find(exists) ?? null
+  );
 }
