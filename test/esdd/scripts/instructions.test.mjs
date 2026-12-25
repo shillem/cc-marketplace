@@ -96,7 +96,7 @@ describe("instructions", () => {
     });
 
     expect(json.dependencies).toHaveLength(1);
-    expect(json.dependencies[0]).toContain("proposal.md");
+    expect(json.dependencies[0].paths).toEqual([expect.stringContaining("proposal.md")]);
   });
 
   test("plan instruction for tasks includes all prior artifacts as dependencies", async () => {
@@ -104,6 +104,7 @@ describe("instructions", () => {
     initFixture(esddPath);
     writeFixture(esddPath, "changes/add-auth/proposal.md", "# Proposal");
     writeFixture(esddPath, "changes/add-auth/specs/auth.md", "# Spec");
+    writeFixture(esddPath, "changes/add-auth/specs/billing.md", "# Spec");
     writeFixture(esddPath, "changes/add-auth/design.md", "# Design");
 
     const { json } = await run("instructions", ["add-auth", "--plan", "--artifact", "g-tasks"], {
@@ -111,8 +112,12 @@ describe("instructions", () => {
     });
 
     expect(json.dependencies).toHaveLength(3);
-    expect(json.dependencies[0]).toContain("proposal.md");
-    expect(json.dependencies[2]).toContain("design.md");
+    expect(json.dependencies[0].paths).toEqual([expect.stringContaining("proposal.md")]);
+    expect(json.dependencies[1].paths.toSorted()).toEqual([
+      expect.stringContaining("specs/auth.md"),
+      expect.stringContaining("specs/billing.md")
+    ]);
+    expect(json.dependencies[2].paths).toEqual([expect.stringContaining("design.md")]);
   });
 
   test("plan instruction replaces {{DOMAINS}} with domain list", async () => {
@@ -311,6 +316,6 @@ describe("instructions", () => {
     });
 
     expect(json.dependencies).toHaveLength(1);
-    expect(json.dependencies[0]).toContain("proposal.md");
+    expect(json.dependencies[0].paths).toEqual([expect.stringContaining("proposal.md")]);
   });
 });

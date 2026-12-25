@@ -29,7 +29,7 @@
    The JSON output includes:
    - instruction: Specific guidance for the artifact
    - outputPath: Where to find and update the artifact
-   - dependencies: Planning input files
+   - dependencies: Planning input files, with a description of what each artifact contains
 
    Read the artifact at outputPath and all dependencies. Dependencies are ordered from earliest to latest planning stage. Stop and report contradictions rather than resolving them by document order.
 

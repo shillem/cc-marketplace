@@ -10,7 +10,11 @@ const CONFIG = {
     decide: { plan: ["brief", "decisions", "steps"], apply: ["steps"], archive: ["decisions"] }
   },
   artifacts: {
-    brief: { output: "brief.md", plan: { instruction: "Write the brief" } },
+    brief: {
+      description: "What we need to decide",
+      output: "brief.md",
+      plan: { instruction: "Write the brief" }
+    },
     decisions: {
       output: "decisions/{id}.md",
       plan: { instruction: "Write the decisions", review: true },
@@ -54,7 +58,13 @@ describe("custom workflow with its own artifacts", () => {
       { esddPath }
     );
     expect(apply.json.instruction).toBe("Do 1. Queue");
-    expect(apply.json.dependencies).toHaveLength(2);
+    expect(apply.json.dependencies).toEqual([
+      {
+        description: "What we need to decide",
+        paths: [expect.stringContaining("changes/pick-queue/brief.md")]
+      },
+      { paths: [expect.stringContaining("changes/pick-queue/decisions/use-sqs.md")] }
+    ]);
 
     const publish = await run(
       "instructions",

@@ -123,7 +123,7 @@ Each artifact supports these properties:
 
 | Property                    | Effect                                                                                                |
 | --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `description`               | Artifact description                                                                                  |
+| `description`               | What the artifact contains; shown to agents that read it as an input                                  |
 | `output`                    | Output filename or pattern                                                                            |
 | `plan.review`               | Stop to review this artifact and any written since the last review; `false` continues to the next one |
 | `plan.instruction`          | Replace the planning instruction entirely                                                             |

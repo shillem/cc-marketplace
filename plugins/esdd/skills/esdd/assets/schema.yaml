@@ -21,15 +21,17 @@ artifacts:
       template: c-contracts.md
       review: true
       instruction: |
-        Create the contracts: the rules that must hold once the change is done. A contract is an obligation the system must meet, not an API schema. Contracts guide the tests written for this change; afterwards the tests preserve the rules, and this file is only a historical record.
+        Create the contracts: the rules that must hold once the change is done. A contract is an obligation the system must meet, not an API schema.
 
         Write one `##` section per rule:
         - **Heading**: The rule, stated as a fact about what a user, caller or external system can rely on. Prefer a general rule over a single example: "An invitation can be redeemed at most once", not "The second redemption returns 409"
         - **Why**: What goes wrong, and for whom, if the rule is broken. This decides which cases matter and what the test must assert. If the reason is unknown, ask the user instead of inventing one
-        - **Prove**: The test level and the boundary it goes through, then the cases that could realistically break the rule
+        - **Prove**: The cases that could realistically break the rule, what each must demonstrate, and the test level and boundary needed to prove it. Group cases that need the same evidence
 
         Choosing the level:
-        - Use the lowest level that still exercises the rule realistically. Pure logic needs only a unit test. Rules about what a user sees or can do in the interface need a component test. Rules that depend on storage, concurrency, or several components working together need an integration test. Reserve e2e tests for critical user flows
+        - Test each rule where a user, caller or external system relies on it. For endpoints, commands and jobs, use an integration test through that entry point. For interface behavior, use a component test that interacts as a user would. For a library, test through its public API
+        - Use unit tests only for meaningful cases that are impractical to exercise through that entry point, such as a large set of input combinations. Do not repeat cases across levels unless they prove something different
+        - Reserve e2e tests for critical user flows that no narrower test can prove
         - Do not choose a level that requires mocking the very thing that could break the rule
         - If existing tests already prove a case, name them instead of asking for new ones
         - If no automated test is practical, describe the manual check and say why
@@ -41,7 +43,7 @@ artifacts:
         - Leave out rules whose failure would not matter to anyone, and implementation details that could change without breaking a promise
         - Do not prescribe mocks, helpers, test names or test file locations
   s-proposal:
-    description: Initial proposal document outlining the change
+    description: Why the change is needed, what it covers and which domains and systems it affects
     output: proposal.md
     plan:
       template: s-proposal.md
@@ -62,7 +64,7 @@ artifacts:
         - **Impact**: Systems, external contracts and their consumers that this change affects
         - **Open Questions**: Unresolved decisions that need user input during review (omit section if none)
   s-specs:
-    description: Detailed specifications for the change
+    description: Requirements the system must meet, with scenarios that show the expected outcomes
     output: specs/{domain}.md
     plan:
       template: s-spec.md
@@ -122,7 +124,7 @@ artifacts:
 
         If the domain spec file doesn't exist yet, create it with the ADDED requirements.
   s-design:
-    description: Technical approach and decisions for the change
+    description: How the change will be made, the technical decisions and their reasons, and the risks
     output: design.md
     plan:
       template: s-design.md
@@ -139,7 +141,7 @@ artifacts:
 
         Focus on architecture and the reasons behind decisions, not line-by-line implementation.
   g-tasks:
-    description: Implementation checklist with trackable tasks
+    description: Implementation steps in groups, with checkboxes that track progress
     output: tasks.md
     plan:
       template: g-tasks.md
@@ -165,18 +167,14 @@ artifacts:
 
         Complete the tasks in this group in order, marking each checkbox `- [x]` when it is done. In the task list, change only checkbox states.
 
-        Keep implementation changes minimal and focused on the assigned tasks. Where existing code in this group's scope differs from the agreed target, bring it into line and remove code superseded by that target. Preserve unrelated work.
+        Keep implementation changes focused on the assigned tasks, and do not add behavior the dependencies do not call for. Where existing code in this group's scope differs from the agreed target, bring it into line and remove code superseded by that target.
 
-        When writing tests:
-        - Start from the behavior the dependencies require and any reason they give for it. Assert the outcome that matters, not an internal effect that usually accompanies it
-        - Cover the cases the dependencies state, at the test level and boundary they give. Where they give none, use the lowest level that exercises the behavior realistically
-        - Name the test after the behavior or case. Include the reason when the name would otherwise look arbitrary
-        - Confirm that the test can fail for the right reason: run it before the behavior exists, or break the behavior temporarily and restore it
-        - Change what an existing test expects only when the dependencies call for different behavior. Otherwise treat its failure as a problem in the code
+        Stop if a requirement is unclear and the code does not settle it, a missing prerequisite blocks progress, or the plan needs to change.
 
-        Before stopping, check the code for the answer. Stop if a requirement remains unclear, requirements conflict, a missing prerequisite blocks progress, or the plan needs to change.
-
-        End with a report: what you did, the test or check that proves each required behavior and its result, remaining tasks, and, if you stopped, the evidence and the decision, prerequisite, or plan change needed. Also report any situation you found that the dependencies do not cover and where someone could be misled, blocked or lose something. Do not add behavior for it yourself.
+        End with a report:
+        - What you did, and the test or check that proves each required behavior, with its result
+        - If you stopped: the remaining tasks, the evidence, and the decision, prerequisite or plan change needed
+        - Any gaps that did not stop you: situations the dependencies do not cover, where someone could be misled, blocked or lose something
 
 workflows:
   contract:

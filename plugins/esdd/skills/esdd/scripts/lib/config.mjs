@@ -139,7 +139,7 @@ function resolveSchema(schema, config, workflowName) {
         errors.push(`Artifact '${id}' has no ${phase}.instruction`);
       }
 
-      artifacts[id] ??= { output: artifact.output };
+      artifacts[id] ??= { description: artifact.description, output: artifact.output };
       artifacts[id][phase] = {
         instruction: addendum ? `${instruction}\n${addendum}` : instruction
       };
