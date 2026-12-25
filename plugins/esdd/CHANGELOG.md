@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.1 (2026-12-25)
+
+### Changed
+
+- Prove contracts with integration or component tests where users or callers rely on the behavior, and keep unit tests for cases that are impractical to cover there. Previously, contracts asked for the lowest realistic level, which favored unit tests
+- Tell agents what each input artifact contains, using its `description`. In the output of `instructions`, `dependencies` now lists a `description` and `paths` per artifact instead of plain paths
+- Remove the test-writing guidance from the built-in apply instruction, so implementation follows the workflow's artifacts and the project's own conventions
+
 ## 1.4.0 (2026-12-22)
 
 ### Breaking

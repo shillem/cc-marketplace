@@ -49,7 +49,7 @@ The rules that must hold once the change is done. A contract here is a promise t
 
 - **Heading** — The rule, stated as a fact
 - **Why** — What goes wrong, and for whom, if the rule is broken. This decides which cases matter and what the tests must assert
-- **Prove** — The test level and the boundary it goes through, then the cases that could realistically break the rule. When no automated test is practical, it describes a manual check instead
+- **Prove** — The cases that could realistically break the rule, what each must demonstrate, and the test level and boundary needed to prove it. When no automated test is practical, it describes a manual check instead
 
 Contracts cover new and changed behavior, failures and boundaries, and existing behavior the change puts at risk. They leave out implementation details that could change without breaking a promise.
 

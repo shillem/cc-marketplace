@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Directory of Claude Code plugins",
-    "version": "1.8.0"
+    "version": "1.8.1"
   },
   "plugins": [
     {
@@ -56,7 +56,7 @@
     {
       "name": "esdd",
       "description": "Express spec-driven development — agree on what a change must do before any code is written, then build and verify it against that agreement",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "author": {
         "name": "Shillem Volpato",
         "email": "volpato.sh@gmail.com"

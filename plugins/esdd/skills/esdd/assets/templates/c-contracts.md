@@ -2,6 +2,6 @@
 
 **Why:** <!-- What goes wrong, and for whom, if this rule is broken -->
 
-**Prove:** <!-- Test level and the boundary it goes through -->
+**Prove:** <!-- What the cases must demonstrate, and the test levels and boundaries needed to prove it -->
 
 - <!-- Case that could break the rule -->

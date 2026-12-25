@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.1] - 2026-12-25
+
+### Updated
+
+- **esdd** plugin bumped to 1.4.1 — contracts favor integration and component tests over unit tests, agents are told what each input artifact contains, and the built-in apply instruction is shorter and no longer includes test-writing guidance
+
 ## [1.8.0] - 2026-12-22
 
 ### Updated

@@ -12,7 +12,7 @@ a. **For each artifact with `pending` status**:
   - `instruction`: Specific guidance for the artifact
   - `outputPath`: Where to write the artifact
   - `templatePath`: Where to source the template for the artifact
-  - `dependencies`: Planning input files
+  - `dependencies`: Planning input files, with a description of what each artifact contains
 - Read all dependencies for context
 - Investigate the code relevant to this artifact's responsibility before drafting, and reference concrete files, modules or APIs rather than assumptions. Keep unverified external facts and unstated preferences out of the artifact.
 - When an unresolved choice would change expected behavior or scope, ask the user as soon as you find it, before finishing the artifact. Do not save it for a later review. If the user defers it, record it as described under **Resolve open questions**. Under `--fast`, decide when safe and record the decision with its rationale. Stop and ask when uncertainty prevents a sound decision.

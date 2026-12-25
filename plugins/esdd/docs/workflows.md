@@ -18,7 +18,7 @@ plan → contracts → tasks
 | contracts | What must hold, why, and what tests must prove | plan            |
 | tasks     | Implementation steps, including the tests      | plan, contracts |
 
-The plan comes first because the right test level depends on the approach. The review after contracts covers both documents.
+The plan comes first because contracts build on its scope and approach. The review after contracts covers both documents.
 
 ### Spec chain
 

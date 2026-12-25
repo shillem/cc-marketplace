@@ -25,7 +25,7 @@ export function buildPlanInstructions(config, changeName, artifactId) {
     templatePath: plan.templatePath,
     instruction: fill(plan.instruction, "DOMAINS", formatDomains(config.domains)),
     outputPath: fromCwd(artifactPath(changeName, output)),
-    dependencies: dependencyPaths(
+    dependencies: formatDependencies(
       changeName,
       artifacts,
       phases.plan.slice(0, phases.plan.indexOf(artifactId))
@@ -57,7 +57,7 @@ export function buildApplyInstructions(config, changeName, artifactId, groupId) 
   return {
     instruction: fill(apply.instruction, "TASK_GROUP", group.name),
     outputPath: fromCwd(path),
-    dependencies: dependencyPaths(
+    dependencies: formatDependencies(
       changeName,
       artifacts,
       phases.plan.filter(id => !phases.apply.includes(id))
@@ -93,10 +93,13 @@ export function buildArchiveInstructions(config, changeName, artifactId) {
   return { instruction: fill(fill(archive.instruction, "DELTAS", deltas), "DOMAINS", domains) };
 }
 
-function dependencyPaths(changeName, artifacts, ids) {
+function formatDependencies(changeName, artifacts, ids) {
   return ids
-    .flatMap(id => artifactFiles(changeName, artifacts[id].output))
-    .map(file => fromCwd(file.path));
+    .map(id => ({
+      description: artifacts[id].description,
+      paths: artifactFiles(changeName, artifacts[id].output).map(file => fromCwd(file.path))
+    }))
+    .filter(({ paths }) => paths.length > 0);
 }
 
 function fill(instruction, placeholder, text) {
